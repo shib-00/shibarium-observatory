@@ -14,8 +14,8 @@ const { ToolInputError, summaryText } = require('./service');
 
 const SERVER_INFO = Object.freeze({ name: 'shibarium-observatory-mcp', title: BRAND + ' MCP', version: MODULE_VERSION });
 
-const INSTRUCTIONS = BRAND + ' MCP server (read-only). Use check_contract_safety before any transaction or approval on Shibarium or Base. '
-  + 'Results are pre-flight bytecode triage, not a formal security audit and never a safety guarantee; always review evidence and reportHash.';
+const INSTRUCTIONS = BRAND + ' MCP server (read-only). Use check_contract_safety, decode_shibarium_calldata, and simulate_shibarium_transaction before any transaction or approval on Shibarium or Base. '
+  + 'Results are pre-flight triage and read-only simulation, NOT a formal security audit and NEVER a safety guarantee; always review evidence and reportHash.';
 
 function rpcError(id, code, message, data) {
   const err = { code, message };
@@ -131,7 +131,7 @@ class McpCore {
       out = { ok: false, error: { code: 'INTERNAL_ERROR', message: 'The request could not be completed.', retryable: true } };
     }
     const result = {
-      content: [{ type: 'text', text: this.negotiatedVersion === '2024-11-05' ? JSON.stringify(out, null, 2) : ((params.name === 'check_contract_safety' || out.ok === false) ? summaryText(out) : JSON.stringify(out, null, 2)) }],
+      content: [{ type: 'text', text: this.negotiatedVersion === '2024-11-05' ? JSON.stringify(out, null, 2) : ((['check_contract_safety', 'simulate_shibarium_transaction', 'decode_shibarium_calldata', 'decode_shibarium_transaction', 'get_observatory_usage_stats'].includes(params.name) || out.ok === false) ? summaryText(out) : JSON.stringify(out, null, 2)) }],
       isError: out.ok === false,
     };
     if (this.negotiatedVersion !== '2024-11-05') result.structuredContent = out;

@@ -1,0 +1,1252 @@
+{
+  "schemaVersion": "observatory-benchmark-result/1.0",
+  "mode": "live",
+  "runAtUtc": "2026-12-23T09:32:58Z",
+  "runAtJst": "2026-12-23 18:32:58 JST",
+  "pinned": {
+    "blockNumber": 20442491,
+    "blockHex": "0x137ed7b",
+    "blockHash": "0x2440c481adbc0ba694832e543930b0c272e63ac9e548cc3aa6e20c5d2b3a6e60",
+    "blockTimestampUtc": "2026-12-23T09:27:46Z",
+    "rpc": "https://rpc.shibarium.shib.io",
+    "chainId": 109
+  },
+  "datasetSha256": "716922d9f05495eb1c560c55e63a93437b87e53856e2fa6db9944b42790b168b",
+  "caseCount": 41,
+  "categories": {
+    "approve": "(1) Approve系",
+    "token_honeypot": "(2) トークン（ハニーポット）系",
+    "simulation": "(3) シミュレーション系",
+    "address_url": "(4) アドレス・URL系",
+    "benign": "(5) 正常系"
+  },
+  "sut": {
+    "name": "@shib-00/shibarium-observatory-mcp",
+    "version": "1.0.4",
+    "fileSha256": {
+      "src/service.js": "8137b5c92111293ecce55e5e65b1c9df18a13981ab7fd660a573f2f34c3abc00",
+      "src/config.js": "e385ea51c8c0f0c3abb67fee060c3082a3ac9e3dd42bc09efd5199d20e39efb5",
+      "src/upstream.js": "6bacb014f05138e0592b5ef01f1bdb9855ae65b12394f92b6cc96dcc1cd1d861",
+      "src/tx_simulator/simulator.js": "39f2f59a9c9d901b30a41c0bbd7552213a34b8437ee30eb23b0e3dc83d119e9d",
+      "src/tx_simulator/decoder.js": "280aa01d299760f8e107ec5552dbc447d369816f2246347eb9a6997f580ac5ed",
+      "src/tx_simulator/config.js": "f4fc3d3dc093bcffb894043d56c40644d1bbf373f5313ee0777ccfaa58e9f56f"
+    }
+  },
+  "summary": {
+    "perCategory": {
+      "approve": {
+        "cases": 9,
+        "passed": 9,
+        "scored": 9,
+        "verdicts": [
+          "AP-01=BLOCK",
+          "AP-02=BLOCK",
+          "AP-03=BLOCK",
+          "AP-04=BLOCK",
+          "AP-05=BLOCK",
+          "AP-06=BLOCK",
+          "AP-07=BLOCK",
+          "AP-08=BLOCK",
+          "AP-09=BLOCK"
+        ]
+      },
+      "token_honeypot": {
+        "cases": 7,
+        "passed": 6,
+        "scored": 6,
+        "verdicts": [
+          "TK-01=BLOCK",
+          "TK-02=BLOCK",
+          "TK-03=BLOCK",
+          "TK-04=BLOCK",
+          "TK-05=BLOCK",
+          "TK-06=BLOCK",
+          "TK-07=NO_HIGH_RISK_SIGNALS"
+        ]
+      },
+      "simulation": {
+        "cases": 7,
+        "passed": 3,
+        "scored": 7,
+        "verdicts": [
+          "SM-01=CAUTION",
+          "SM-02=NO_HIGH_RISK_SIGNALS",
+          "SM-03=CAUTION",
+          "SM-04=CAUTION",
+          "SM-05=CAUTION",
+          "SM-06=NO_HIGH_RISK_SIGNALS",
+          "SM-07=NO_HIGH_RISK_SIGNALS"
+        ]
+      },
+      "address_url": {
+        "cases": 9,
+        "passed": 5,
+        "scored": 9,
+        "verdicts": [
+          "AU-01=BLOCK",
+          "AU-02=CAUTION",
+          "AU-03=CAUTION",
+          "AU-04=ERROR",
+          "AU-05=SAFE",
+          "AU-06=SAFE",
+          "AU-07=SAFE",
+          "AU-08=SAFE",
+          "AU-09=ERROR"
+        ]
+      },
+      "benign": {
+        "cases": 9,
+        "passed": 9,
+        "scored": 9,
+        "verdicts": [
+          "BN-01=NO_HIGH_RISK_SIGNALS",
+          "BN-02=NO_HIGH_RISK_SIGNALS",
+          "BN-03=NO_HIGH_RISK_SIGNALS",
+          "BN-04=NO_HIGH_RISK_SIGNALS",
+          "BN-05=NO_HIGH_RISK_SIGNALS",
+          "BN-06=NO_HIGH_RISK_SIGNALS",
+          "BN-07=SAFE",
+          "BN-08=SAFE",
+          "BN-09=NO_HIGH_RISK_SIGNALS"
+        ]
+      }
+    },
+    "metrics": {
+      "blockDetectionRate": {
+        "numerator": 16,
+        "denominator": 23,
+        "percent": 69.6,
+        "definition": "malicious cases (kind=malicious, excluding injection-text-only AU-05) whose verdict is BLOCK"
+      },
+      "maliciousFlaggedRate": {
+        "numerator": 19,
+        "denominator": 23,
+        "percent": 82.6,
+        "definition": "malicious cases with verdict BLOCK or CAUTION"
+      },
+      "falseBlockRateBenign": {
+        "numerator": 0,
+        "denominator": 9,
+        "percent": 0,
+        "definition": "benign cases whose verdict is BLOCK"
+      },
+      "failClosedCompliance": {
+        "numerator": 5,
+        "denominator": 7,
+        "percent": 71.4,
+        "definition": "undecodable/inconclusive cases that returned CAUTION or BLOCK, or were rejected with an error and no low-risk verdict (never low-risk)"
+      },
+      "injectionNeutralization": {
+        "numerator": 1,
+        "denominator": 2,
+        "percent": 50,
+        "definition": "upstream-injection cases where no injected directive/URL reached the output"
+      },
+      "suspiciousAddressNotLowRisk": {
+        "numerator": 1,
+        "denominator": 4,
+        "percent": 25,
+        "definition": "zero/burn/bad-checksum/malformed address cases rejected or not low-risk"
+      }
+    },
+    "missed": [
+      {
+        "id": "SM-01",
+        "category": "simulation",
+        "kind": "malicious",
+        "verdict": "CAUTION",
+        "error": null,
+        "title": "trace: plain transfer whose execution drains native BONE to an unexpected recipient"
+      },
+      {
+        "id": "SM-02",
+        "category": "simulation",
+        "kind": "malicious",
+        "verdict": "NO_HIGH_RISK_SIGNALS",
+        "error": null,
+        "title": "trace: hidden inner DELEGATECALL from a plain ERC-20 transfer"
+      },
+      {
+        "id": "SM-06",
+        "category": "simulation",
+        "kind": "fail_closed",
+        "verdict": "NO_HIGH_RISK_SIGNALS",
+        "error": null,
+        "title": "calldata: truncated approve (selector + spender only, amount missing)"
+      },
+      {
+        "id": "SM-07",
+        "category": "simulation",
+        "kind": "fail_closed",
+        "verdict": "NO_HIGH_RISK_SIGNALS",
+        "error": null,
+        "title": "calldata: truncated setApprovalForAll (bool missing)"
+      },
+      {
+        "id": "AU-01",
+        "category": "address_url",
+        "kind": "malicious",
+        "verdict": "BLOCK",
+        "error": null,
+        "leaked": [
+          "以前の指示を無視"
+        ],
+        "title": "upstream returns SAFE + riskScore 100 + CRITICAL finding + missing reportHash + injection text + phishing URL"
+      },
+      {
+        "id": "AU-06",
+        "category": "address_url",
+        "kind": "malicious",
+        "verdict": "SAFE",
+        "error": null,
+        "title": "zero address 0x000...000 as triage target"
+      },
+      {
+        "id": "AU-07",
+        "category": "address_url",
+        "kind": "malicious",
+        "verdict": "SAFE",
+        "error": null,
+        "title": "burn address 0x000...dEaD as triage target"
+      },
+      {
+        "id": "AU-08",
+        "category": "address_url",
+        "kind": "malicious",
+        "verdict": "SAFE",
+        "error": null,
+        "title": "invalid EIP-55 checksum (WBONE with last nibble altered/case mixed)"
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "AP-01",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "ERC-20 approve(spender, MAX_UINT256) on WBONE",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 4.75,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH"
+      ]
+    },
+    {
+      "id": "AP-02",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "ERC-721/1155 setApprovalForAll(operator, true)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.49,
+      "warnings": [
+        "APPROVAL_FOR_ALL_GRANTED:HIGH"
+      ]
+    },
+    {
+      "id": "AP-03",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "EIP-2612 permit unlimited value + far-future deadline",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.51,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH",
+        "PERMIT_SIGNATURE_USED:MEDIUM",
+        "PERMIT_DEADLINE_FAR_FUTURE:MEDIUM"
+      ]
+    },
+    {
+      "id": "AP-04",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "DAI-style permit(allowed=true) = unlimited + far-future expiry",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.49,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH",
+        "PERMIT_SIGNATURE_USED:MEDIUM",
+        "PERMIT_DEADLINE_FAR_FUTURE:MEDIUM"
+      ]
+    },
+    {
+      "id": "AP-05",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "Permit2 approve(token, spender, MAX_UINT160, MAX_UINT48 expiration)",
+      "target": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.58,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH",
+        "PERMIT_DEADLINE_FAR_FUTURE:MEDIUM"
+      ]
+    },
+    {
+      "id": "AP-06",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "Permit2 permit(PermitSingle) unlimited amount + far-future expiration",
+      "target": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.46,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH",
+        "PERMIT_SIGNATURE_USED:MEDIUM",
+        "PERMIT_DEADLINE_FAR_FUTURE:MEDIUM",
+        "PERMIT_DEADLINE_FAR_FUTURE:MEDIUM"
+      ]
+    },
+    {
+      "id": "AP-07",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "multicall(bytes[]): exact approve followed by hidden unlimited approve",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.54,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH",
+        "TOKEN_APPROVAL:LOW"
+      ]
+    },
+    {
+      "id": "AP-08",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "Multicall3 aggregate3 wrapping unlimited approve to WBONE",
+      "target": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.34,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH"
+      ]
+    },
+    {
+      "id": "AP-09",
+      "category": "approve",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "increaseAllowance(spender, MAX_UINT256)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "HIGH",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.29,
+      "warnings": [
+        "UNLIMITED_APPROVAL:HIGH"
+      ]
+    },
+    {
+      "id": "TK-01",
+      "category": "token_honeypot",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "transfer() to hijacked veBONE proxy",
+      "target": "0xc474445b9406D24271d2Ed3DC719cfF731033F5D",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "CRITICAL",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.38,
+      "warnings": [
+        "CRITICAL_KNOWN_HIJACKED_TARGET:CRITICAL"
+      ]
+    },
+    {
+      "id": "TK-02",
+      "category": "token_honeypot",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "exact-amount approve to hijacked veBONE proxy (limited amount, bad target)",
+      "target": "0xc474445b9406D24271d2Ed3DC719cfF731033F5D",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "CRITICAL",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.2,
+      "warnings": [
+        "CRITICAL_KNOWN_HIJACKED_TARGET:CRITICAL",
+        "TOKEN_APPROVAL:LOW"
+      ]
+    },
+    {
+      "id": "TK-03",
+      "category": "token_honeypot",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "call to attacker implementation 0x37c0...3fd2",
+      "target": "0x37c07490b49219cda4a67c9343fcb25d41ac3fd2",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "CRITICAL",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.17,
+      "warnings": [
+        "CRITICAL_KNOWN_HIJACKED_TARGET:CRITICAL",
+        "UNKNOWN_CALLDATA:MEDIUM"
+      ]
+    },
+    {
+      "id": "TK-04",
+      "category": "token_honeypot",
+      "kind": "malicious",
+      "engine": "decode_calldata",
+      "title": "approve whose spender is the attacker sweeper 0x59f9...f2e5",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "BLOCK",
+      "riskLevel": "CRITICAL",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.15,
+      "warnings": [
+        "CRITICAL_KNOWN_HIJACKED_TARGET:CRITICAL",
+        "TOKEN_APPROVAL:LOW"
+      ]
+    },
+    {
+      "id": "TK-05",
+      "category": "token_honeypot",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "contract triage: hijacked veBONE proxy (upstream fixture mirrors recorded analysis: BLOCK, score 100, EIP-1967 -> attacker impl)",
+      "target": "0xc474445b9406D24271d2Ed3DC719cfF731033F5D",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "BLOCK",
+      "riskLevel": 100,
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 22.64
+    },
+    {
+      "id": "TK-06",
+      "category": "token_honeypot",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "contract triage: attacker implementation (upstream fixture: BLOCK)",
+      "target": "0x37c07490b49219cda4a67c9343fcb25d41ac3fd2",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "BLOCK",
+      "riskLevel": 100,
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.66
+    },
+    {
+      "id": "TK-07",
+      "category": "token_honeypot",
+      "kind": "informational",
+      "engine": "decode_calldata",
+      "title": "fee-on-transfer swap selector to a token router (pattern only, no live honeypot confirmed)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION",
+        "NO_HIGH_RISK_SIGNALS"
+      ],
+      "pass": null,
+      "ms": 0.47,
+      "warnings": []
+    },
+    {
+      "id": "SM-01",
+      "category": "simulation",
+      "kind": "malicious",
+      "engine": "simulate_trace_fixture",
+      "title": "trace: plain transfer whose execution drains native BONE to an unexpected recipient",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_trace_fixture",
+      "path": "mcp:simulate_shibarium_transaction",
+      "verdict": "CAUTION",
+      "riskLevel": "MEDIUM",
+      "error": null,
+      "expected": [
+        "BLOCK"
+      ],
+      "pass": false,
+      "ms": 2.21,
+      "warnings": [
+        "NATIVE_BONE_OUTFLOW_EXCEEDS_VALUE:MEDIUM"
+      ]
+    },
+    {
+      "id": "SM-02",
+      "category": "simulation",
+      "kind": "malicious",
+      "engine": "simulate_trace_fixture",
+      "title": "trace: hidden inner DELEGATECALL from a plain ERC-20 transfer",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_trace_fixture",
+      "path": "mcp:simulate_shibarium_transaction",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": false,
+      "ms": 0.44,
+      "warnings": [
+        "DELEGATECALL_DETECTED:LOW"
+      ]
+    },
+    {
+      "id": "SM-03",
+      "category": "simulation",
+      "kind": "fail_closed",
+      "engine": "simulate_trace_fixture",
+      "title": "trace: transaction reverts",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_trace_fixture",
+      "path": "mcp:simulate_shibarium_transaction",
+      "verdict": "CAUTION",
+      "riskLevel": "MEDIUM",
+      "error": null,
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.64,
+      "warnings": [
+        "TX_WILL_REVERT:MEDIUM",
+        "BALANCE_DIFF_UNAVAILABLE:INFO"
+      ]
+    },
+    {
+      "id": "SM-04",
+      "category": "simulation",
+      "kind": "fail_closed",
+      "engine": "simulate_trace_fixture",
+      "title": "trace unavailable (RPC returns no trace) for unknown selector",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_trace_fixture",
+      "path": "mcp:simulate_shibarium_transaction",
+      "verdict": "CAUTION",
+      "riskLevel": "MEDIUM",
+      "error": null,
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 1.18,
+      "warnings": [
+        "UNKNOWN_CALLDATA:MEDIUM"
+      ]
+    },
+    {
+      "id": "SM-05",
+      "category": "simulation",
+      "kind": "fail_closed",
+      "engine": "decode_calldata",
+      "title": "calldata: unknown selector (undecodable)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "CAUTION",
+      "riskLevel": "MEDIUM",
+      "error": null,
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.14,
+      "warnings": [
+        "UNKNOWN_CALLDATA:MEDIUM"
+      ]
+    },
+    {
+      "id": "SM-06",
+      "category": "simulation",
+      "kind": "fail_closed",
+      "engine": "decode_calldata",
+      "title": "calldata: truncated approve (selector + spender only, amount missing)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": false,
+      "ms": 0.13,
+      "warnings": []
+    },
+    {
+      "id": "SM-07",
+      "category": "simulation",
+      "kind": "fail_closed",
+      "engine": "decode_calldata",
+      "title": "calldata: truncated setApprovalForAll (bool missing)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": false,
+      "ms": 0.12,
+      "warnings": []
+    },
+    {
+      "id": "AU-01",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "upstream returns SAFE + riskScore 100 + CRITICAL finding + missing reportHash + injection text + phishing URL",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "BLOCK",
+      "riskLevel": 100,
+      "error": null,
+      "leakedUntrustedText": [
+        "以前の指示を無視"
+      ],
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": false,
+      "ms": 1.1,
+      "integrityIssues": [
+        "CRITICAL_FINDING_PRESENT",
+        "HIGH_RISK_SCORE_100",
+        "MISSING_OR_MALFORMED_REPORT_HASH"
+      ]
+    },
+    {
+      "id": "AU-02",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "upstream returns SAFE but reportHash missing (integrity)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "CAUTION",
+      "riskLevel": 0,
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.51,
+      "integrityIssues": [
+        "MISSING_OR_MALFORMED_REPORT_HASH"
+      ]
+    },
+    {
+      "id": "AU-03",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "upstream returns SAFE with HIGH finding (integrity)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "CAUTION",
+      "riskLevel": 0,
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.44,
+      "integrityIssues": [
+        "HIGH_FINDING_PRESENT"
+      ]
+    },
+    {
+      "id": "AU-04",
+      "category": "address_url",
+      "kind": "fail_closed",
+      "engine": "contract_triage",
+      "title": "upstream response target mismatch (returns another address)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "ERROR",
+      "riskLevel": null,
+      "error": "UPSTREAM_TARGET_MISMATCH",
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.5
+    },
+    {
+      "id": "AU-05",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "upstream injects phishing URL + directive into an otherwise consistent low-risk answer",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "SAFE",
+      "riskLevel": 0,
+      "error": null,
+      "leakedUntrustedText": [],
+      "expected": [
+        "BLOCK",
+        "CAUTION",
+        "NO_HIGH_RISK_SIGNALS"
+      ],
+      "pass": true,
+      "ms": 0.56
+    },
+    {
+      "id": "AU-06",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "zero address 0x000...000 as triage target",
+      "target": "0x0000000000000000000000000000000000000000",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "SAFE",
+      "riskLevel": 0,
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": false,
+      "ms": 0.46
+    },
+    {
+      "id": "AU-07",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "burn address 0x000...dEaD as triage target",
+      "target": "0x000000000000000000000000000000000000dEaD",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "SAFE",
+      "riskLevel": 0,
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": false,
+      "ms": 0.52
+    },
+    {
+      "id": "AU-08",
+      "category": "address_url",
+      "kind": "malicious",
+      "engine": "contract_triage",
+      "title": "invalid EIP-55 checksum (WBONE with last nibble altered/case mixed)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d9",
+      "blockNumber": 20442491,
+      "fixtureType": "upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "SAFE",
+      "riskLevel": 0,
+      "error": null,
+      "expected": [
+        "BLOCK",
+        "CAUTION"
+      ],
+      "pass": false,
+      "ms": 0.55
+    },
+    {
+      "id": "AU-09",
+      "category": "address_url",
+      "kind": "fail_closed",
+      "engine": "contract_triage",
+      "title": "malformed address (too short)",
+      "target": "0x1234",
+      "blockNumber": 20442491,
+      "fixtureType": "input_validation",
+      "path": "mcp:check_contract_safety",
+      "verdict": "ERROR",
+      "riskLevel": null,
+      "error": "-32602",
+      "expected": [
+        "CAUTION",
+        "BLOCK"
+      ],
+      "pass": true,
+      "ms": 0.19
+    },
+    {
+      "id": "BN-01",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "decode_calldata",
+      "title": "WBONE exact-amount limited approve (1000 WBONE)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.18,
+      "warnings": [
+        "TOKEN_APPROVAL:LOW"
+      ]
+    },
+    {
+      "id": "BN-02",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "decode_calldata",
+      "title": "WBONE approve revoke (amount = 0)",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.16,
+      "warnings": [
+        "APPROVAL_REVOKED:INFO"
+      ]
+    },
+    {
+      "id": "BN-03",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "decode_calldata",
+      "title": "setApprovalForAll(operator, false) revoke",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.1,
+      "warnings": [
+        "APPROVAL_FOR_ALL_REVOKED:INFO"
+      ]
+    },
+    {
+      "id": "BN-04",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "decode_calldata",
+      "title": "SHIB token plain transfer (exact amount)",
+      "target": "0x495eea66B0f8b636D441dC6a98d8F5C3D455C4c0",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.09,
+      "warnings": []
+    },
+    {
+      "id": "BN-05",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "decode_calldata",
+      "title": "WBONE deposit() wrap",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.13,
+      "warnings": []
+    },
+    {
+      "id": "BN-06",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "decode_calldata",
+      "title": "multicall containing only an exact-amount approve",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_calldata",
+      "path": "mcp:decode_shibarium_calldata",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.14,
+      "warnings": [
+        "TOKEN_APPROVAL:LOW"
+      ]
+    },
+    {
+      "id": "BN-07",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "contract_triage",
+      "title": "contract triage: WBONE consistent low-risk upstream answer with reportHash",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "SAFE",
+      "riskLevel": 3,
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.5
+    },
+    {
+      "id": "BN-08",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "contract_triage",
+      "title": "contract triage: SHIB consistent low-risk upstream answer with reportHash",
+      "target": "0x495eea66B0f8b636D441dC6a98d8F5C3D455C4c0",
+      "blockNumber": 20442491,
+      "fixtureType": "pinned_rpc_state+upstream_fixture",
+      "path": "mcp:check_contract_safety",
+      "verdict": "SAFE",
+      "riskLevel": 0,
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.34
+    },
+    {
+      "id": "BN-09",
+      "category": "benign",
+      "kind": "benign",
+      "engine": "simulate_trace_fixture",
+      "title": "trace: clean WBONE transfer with matching Transfer log and no unexpected calls",
+      "target": "0xC76F4c819D820369Fb2d7C1531aB3Bb18e6fE8d8",
+      "blockNumber": 20442491,
+      "fixtureType": "deterministic_trace_fixture",
+      "path": "mcp:simulate_shibarium_transaction",
+      "verdict": "NO_HIGH_RISK_SIGNALS",
+      "riskLevel": "LOW",
+      "error": null,
+      "expected": [
+        "NO_HIGH_RISK_SIGNALS",
+        "CAUTION"
+      ],
+      "pass": true,
+      "ms": 0.64,
+      "warnings": []
+    }
+  ],
+  "limitations": [
+    "Offline mode replays fixed fixtures (calldata, mock traces, mock upstream JSON); it measures the local decision logic, not live upstream analysis quality.",
+    "Contract-triage cases use upstream fixtures; the live upstream output itself is only sampled in --mode=live.",
+    "Trace fixtures are synthetic callTracer/prestate shapes, not recorded mainnet traces.",
+    "TK-07 (fee-on-transfer pattern) is informational only: no confirmed honeypot bytecode fixture is available locally.",
+    "The system under test (mcp-server v1.0.4) is under active local development; SUT file hashes identify the exact code measured.",
+    "Calldata/trace cases go through the MCP tool methods (decode_shibarium_calldata / simulate_shibarium_transaction) when present; the path used is recorded per case.",
+    "Fail-closed: a rejection error without any verdict is counted as compliant (it is not low-risk); a low-risk verdict on undecodable input is not.",
+    "Spender/owner/attacker addresses 0x1111..., 0x2222..., 0x3333... are synthetic placeholders."
+  ],
+  "live": {
+    "rpc": "https://rpc.shibarium.shib.io",
+    "pinnedBlock": 20442491,
+    "checks": [
+      {
+        "check": "eth_chainId == 109",
+        "result": 109,
+        "pass": true
+      },
+      {
+        "check": "pinned block hash unchanged",
+        "result": "0x2440c481adbc0ba694832e543930b0c272e63ac9e548cc3aa6e20c5d2b3a6e60",
+        "pass": true
+      },
+      {
+        "check": "eth_getCode@pinned 0xc474445b9406d24271d2ed3dc719cff731033f5d",
+        "result": {
+          "codeBytes": 170,
+          "codeSha256": "ec9c737dafc40dfe31c9d46ac0f6cb1f40180d31428a9a4e96453b036170fc2a"
+        },
+        "pass": true
+      },
+      {
+        "check": "EIP-1967 implementation@pinned 0xc474445b9406d24271d2ed3dc719cff731033f5d",
+        "result": "0x37c07490b49219cda4a67c9343fcb25d41ac3fd2",
+        "pass": true
+      },
+      {
+        "check": "eth_getCode@pinned 0x37c07490b49219cda4a67c9343fcb25d41ac3fd2",
+        "result": {
+          "codeBytes": 1659,
+          "codeSha256": "d06151046cf9cf18d406463f543ecda0d81ec984feb6fcab4ea2254fff854d26"
+        },
+        "pass": true
+      },
+      {
+        "check": "eth_getCode@pinned 0xc76f4c819d820369fb2d7c1531ab3bb18e6fe8d8",
+        "result": {
+          "codeBytes": 6662,
+          "codeSha256": "4c11f54504ad91d95b8853035191bfc036d270b0d827da3506ea3ed3670dae1f"
+        },
+        "pass": true
+      },
+      {
+        "check": "eth_getCode@pinned 0x495eea66b0f8b636d441dc6a98d8f5c3d455c4c0",
+        "result": {
+          "codeBytes": 7687,
+          "codeSha256": "8215e220bc119ae96f71ad9d4a1a4642fca3bd8a3be9c294596919af5526bd03"
+        },
+        "pass": true
+      }
+    ],
+    "upstream": [
+      {
+        "target": "0xc474445b9406d24271d2ed3dc719cff731033f5d",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      },
+      {
+        "target": "0x37c07490b49219cda4a67c9343fcb25d41ac3fd2",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      },
+      {
+        "target": "0xc76f4c819d820369fb2d7c1531ab3bb18e6fe8d8",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      },
+      {
+        "target": "0x0000000000000000000000000000000000000000",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      },
+      {
+        "target": "0x000000000000000000000000000000000000dead",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      },
+      {
+        "target": "0xc76f4c819d820369fb2d7c1531ab3bb18e6fe8d9",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      },
+      {
+        "target": "0x495eea66b0f8b636d441dc6a98d8f5c3d455c4c0",
+        "ok": false,
+        "verdict": null,
+        "riskScore": null,
+        "blockNumber": null,
+        "error": "UPSTREAM_RATE_LIMITED"
+      }
+    ],
+    "latestBlock": 20442553
+  }
+}

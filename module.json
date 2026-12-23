@@ -1,7 +1,7 @@
 {
   "id": "shibarium-observatory.mcp-server",
   "name": "SHIBARIUM OBSERVATORY MCP Server",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "schemaVersion": "1.0",
   "status": "local_prototype_not_deployed",
   "brand": "SHIBARIUM OBSERVATORY",
@@ -53,6 +53,35 @@
         "name": "get_observatory_usage_stats",
         "readOnly": true,
         "inputs": {}
+      },
+      {
+        "name": "simulate_shibarium_transaction",
+        "readOnly": true,
+        "inputs": {
+          "to": "^0x[a-fA-F0-9]{40}$",
+          "data": "^0x([a-fA-F0-9]{2})*$",
+          "from": "^0x[a-fA-F0-9]{40}$",
+          "value": "decimal|0x-hex",
+          "gas": "decimal|0x-hex",
+          "blockTag": "latest|0x-hex"
+        }
+      },
+      {
+        "name": "decode_shibarium_calldata",
+        "readOnly": true,
+        "inputs": {
+          "to": "^0x[a-fA-F0-9]{40}$",
+          "data": "^0x([a-fA-F0-9]{2})*$",
+          "from": "^0x[a-fA-F0-9]{40}$",
+          "value": "decimal|0x-hex"
+        }
+      },
+      {
+        "name": "decode_shibarium_transaction",
+        "readOnly": true,
+        "inputs": {
+          "txHash": "^0x[a-fA-F0-9]{64}$"
+        }
       }
     ],
     "resources": [

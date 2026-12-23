@@ -14,6 +14,7 @@
  */
 
 const http = require('http');
+const crypto = require('crypto');
 const { loadConfig, MODULE_VERSION, BRAND, SUPPORTED_PROTOCOL_VERSIONS } = require('./config');
 const { ObservatoryService } = require('./service');
 const { McpCore } = require('./mcp_core');
@@ -81,6 +82,31 @@ function createMcpHttpServer(options = {}) {
   const service = options.service || new ObservatoryService(cfg);
   const core = new McpCore(service, { log: cfg.log });
   const limiter = new BoundedRateLimiter({ max: cfg.rateLimitMax, windowMs: cfg.rateLimitWindowMs, maxEntries: cfg.rateLimitMaxEntries, now: cfg.now });
+  // Red-team Fix #3: global HTTP concurrency cap + bounded wait queue (matches stdio protection)
+  let inFlightHttp = 0;
+  const httpWaitQueue = [];
+  const maxConc = Math.max(1, cfg.httpMaxConcurrent || 8);
+  const maxQ = Math.max(0, cfg.httpMaxQueue ?? 21);
+  const acquireHttpSlot = () => {
+    if (inFlightHttp < maxConc) { inFlightHttp++; return Promise.resolve(true); }
+    if (httpWaitQueue.length >= maxQ) return Promise.resolve(false);
+    return new Promise((resolve) => { httpWaitQueue.push(resolve); });
+  };
+  const releaseHttpSlot = () => {
+    if (httpWaitQueue.length > 0) {
+      const next = httpWaitQueue.shift();
+      next(true);
+    } else {
+      inFlightHttp = Math.max(0, inFlightHttp - 1);
+    }
+  };
+  const hasValidAdminToken = (req) => {
+    if (!cfg.statsAdminToken) return false;
+    const got = String(req.headers['x-admin-token'] || '');
+    const a = Buffer.from(got, 'utf8');
+    const b = Buffer.from(cfg.statsAdminToken, 'utf8');
+    return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+  };
 
   const loopbackBind = ['127.0.0.1', 'localhost', '::1'].includes(cfg.httpHost);
   const allowedHosts = new Set((cfg.allowedHosts || (loopbackBind ? ['127.0.0.1', 'localhost', '[::1]'] : [cfg.httpHost])).map((h) => h.toLowerCase()));
@@ -140,11 +166,10 @@ function createMcpHttpServer(options = {}) {
         return send(res, 200, {
           ok: true, service: BRAND, component: 'mcp-server', version: MODULE_VERSION,
           readOnly: true, protocolVersions: SUPPORTED_PROTOCOL_VERSIONS,
-          cache: { entries: service.analysisCache.size, maxEntries: service.analysisCache.maxEntries, ttlMs: service.analysisCache.ttlMs },
         }, { ...cors, ...rlHeaders });
       }
       if (req.method === 'GET' && p === '/v1/telemetry/summary') {
-        return send(res, 200, service.telemetry.summary({ topN: 8 }), { ...cors, ...rlHeaders });
+        return send(res, 200, service.telemetry.summary({ topN: 8, includeTargets: hasValidAdminToken(req) }), { ...cors, ...rlHeaders });
       }
       if (p === '/mcp') {
         if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' });
@@ -161,7 +186,16 @@ function createMcpHttpServer(options = {}) {
         }
         const body = await readBody(req, cfg.maxBodyBytes);
         if (body === null) return send(res, 413, { error: 'payload_too_large', maxBytes: cfg.maxBodyBytes }, cors);
-        const out = await core.handleRaw(body);
+        const acquired = await acquireHttpSlot();
+        if (!acquired) {
+          return send(res, 429, { jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Server busy: concurrency limit reached' } }, { ...cors, ...rlHeaders, 'retry-after': '1' });
+        }
+        let out;
+        try {
+          out = await core.handleRaw(body);
+        } finally {
+          releaseHttpSlot();
+        }
         if (out === null) { res.writeHead(202, { ...cors, ...rlHeaders }); return res.end(); }
         return send(res, 200, out, { ...cors, ...rlHeaders });
       }

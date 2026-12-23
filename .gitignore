@@ -9,3 +9,4 @@ telemetry_snapshot.json
 *.pem
 *.key
 .DS_Store
+test_results.json

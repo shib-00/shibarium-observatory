@@ -2,8 +2,8 @@
   "manifest_version": "0.3",
   "name": "shibarium-observatory",
   "display_name": "SHIBARIUM OBSERVATORY MCP Server",
-  "version": "1.0.3",
-  "description": "Read-only pre-flight bytecode triage for Shibarium and Base contracts, for AI agents.",
+  "version": "1.0.4",
+  "description": "Read-only pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for Shibarium and Base. Not a formal security audit and never a safety guarantee.",
   "long_description": "SHIBARIUM OBSERVATORY provides Pre-flight Bytecode Triage & Read-Only Simulation for AI agents. It checks contract bytecode before signing or approving, and reports Shibarium network status. It is not a formal security audit and never a guarantee of safety. No wallet, private keys, signing or transactions.",
   "author": {
     "name": "SHIBARIUM OBSERVATORY",
@@ -15,13 +15,22 @@
   },
   "homepage": "https://github.com/shib-00/shibarium-observatory#readme",
   "license": "MIT",
-  "keywords": ["shibarium", "base", "security", "read-only", "pre-flight", "triage"],
+  "keywords": [
+    "shibarium",
+    "base",
+    "security",
+    "read-only",
+    "pre-flight",
+    "triage"
+  ],
   "server": {
     "type": "node",
     "entry_point": "bin/stdio.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/bin/stdio.js"],
+      "args": [
+        "${__dirname}/bin/stdio.js"
+      ],
       "env": {
         "OBSERVATORY_UPSTREAM": "${user_config.upstream}",
         "OBSERVATORY_API_KEY": "${user_config.api_key}"
@@ -44,12 +53,39 @@
     }
   },
   "tools": [
-    { "name": "check_contract_safety", "description": "Read-only pre-flight bytecode triage of a contract on Shibarium or Base (SAFE / CAUTION / BLOCK with evidence and reportHash)." },
-    { "name": "get_shibarium_heartbeat", "description": "Read-only Shibarium network status: block number, block interval, RPC latency and explorer liveness." },
-    { "name": "get_observatory_usage_stats", "description": "Privacy-safe aggregate usage counters for this server (no IP addresses or identifiers)." }
+    {
+      "name": "check_contract_safety",
+      "description": "Read-only pre-flight bytecode triage on Shibarium or Base (SAFE [no high-risk signals] / CAUTION / BLOCK with evidence, reportHash, and disclaimer)."
+    },
+    {
+      "name": "simulate_shibarium_transaction",
+      "description": "Read-only pre-signing transaction simulation & approval/Permit/Permit2/multicall decoding with expected balance deltas and fail-closed CAUTION."
+    },
+    {
+      "name": "decode_shibarium_calldata",
+      "description": "Instant zero-RPC pre-flight calldata & approval/Permit/Permit2/multicall decoder (fail-closed CAUTION on unknown or truncated calldata)."
+    },
+    {
+      "name": "decode_shibarium_transaction",
+      "description": "Read-only decoding of a mined Shibarium transaction by hash."
+    },
+    {
+      "name": "get_shibarium_heartbeat",
+      "description": "Read-only direct-RPC Shibarium network status: block number, cadence, RPC latency and explorer liveness."
+    },
+    {
+      "name": "get_observatory_usage_stats",
+      "description": "Privacy-safe aggregate usage counters for this server (no IP addresses or queried contract list)."
+    }
   ],
   "compatibility": {
-    "platforms": ["darwin", "win32", "linux"],
-    "runtimes": { "node": ">=18.17.0" }
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.17.0"
+    }
   }
 }

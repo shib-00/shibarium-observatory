@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const KNOWN_TOOLS = Object.freeze(['check_contract_safety', 'get_shibarium_heartbeat', 'get_observatory_usage_stats']);
+const KNOWN_TOOLS = Object.freeze(['check_contract_safety', 'get_shibarium_heartbeat', 'get_observatory_usage_stats', 'simulate_shibarium_transaction', 'decode_shibarium_calldata', 'decode_shibarium_transaction']);
 
 class RingBuffer {
   constructor(capacity = 233) {
@@ -55,6 +55,7 @@ class Telemetry {
     this.byTool = Object.create(null);
     this.byChain = { shibarium: 0, base: 0 };
     this.byErrorCode = Object.create(null);
+    this.byVerdict = Object.create(null);
     this.persist = Boolean(persist && snapshotPath);
     this.snapshotPath = snapshotPath;
     this.persistEveryMs = persistEveryMs;
@@ -91,6 +92,10 @@ class Telemetry {
       if (tool === 'check_contract_safety') this.analysisLatencies.push(lat);
     }
     if (ev.chain && Object.prototype.hasOwnProperty.call(this.byChain, ev.chain)) this.byChain[ev.chain]++;
+    if (ev.verdict && typeof ev.verdict === 'string') {
+      const vk = ev.verdict.slice(0, 32).replace(/[^A-Z0-9_]/gi, '_');
+      this.byVerdict[vk] = (this.byVerdict[vk] || 0) + 1;
+    }
     if (ev.ok && ev.chain && ev.address && /^0x[a-fA-F0-9]{40}$/.test(ev.address)) {
       const addr = ev.address.toLowerCase();
       const key = ev.chain + ':' + addr;
@@ -113,7 +118,7 @@ class Telemetry {
     this._schedulePersist();
   }
 
-  summary({ topN = 8 } = {}) {
+  summary({ topN = 8, includeTargets = false } = {}) {
     const lat = this.latencies.values();
     const aLat = this.analysisLatencies.values();
     const lookups = this.totals.cacheHits + this.totals.cacheMisses;
@@ -149,9 +154,9 @@ class Telemetry {
         p50: percentile(aLat, 50),
         p95: percentile(aLat, 95),
       },
+      byVerdict: { ...this.byVerdict },
       errorCodes: { ...this.byErrorCode },
-      topQueriedContracts: top,
-      trackedContracts: this.contracts.size,
+      ...(includeTargets ? { topQueriedContracts: top, trackedContracts: this.contracts.size } : {}),
       bounds: { latencyRingBuffer: this.latencies.capacity, maxContractKeys: this.maxContractKeys },
     };
   }
@@ -168,13 +173,21 @@ class Telemetry {
   /** Atomic write: temp file + rename. Serialized so concurrent flushes never interleave. */
   flush() {
     if (!this.persist) return Promise.resolve(false);
-    const data = JSON.stringify(this.summary(), null, 2);
+    const line = JSON.stringify(this.summary({ includeTargets: false })) + '\n';
     const target = this.snapshotPath;
     this._persistChain = this._persistChain.then(async () => {
-      const tmp = target + '.' + process.pid + '.' + Math.random().toString(36).slice(2, 8) + '.tmp';
-      await fs.promises.mkdir(path.dirname(target), { recursive: true });
-      await fs.promises.writeFile(tmp, data, { mode: 0o600 });
-      await fs.promises.rename(tmp, target);
+      const ext = path.extname(target).toLowerCase();
+      if (ext !== '.jsonl' && ext !== '.ndjson') return false;
+      const dir = path.dirname(target);
+      await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
+      if ((await fs.promises.lstat(dir)).isSymbolicLink()) return false;
+      try {
+        const st = await fs.promises.lstat(target);
+        if (st.isSymbolicLink() || !st.isFile()) return false;
+      } catch (e) { if (!e || e.code !== 'ENOENT') return false; }
+      const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND | (fs.constants.O_NOFOLLOW || 0);
+      const fh = await fs.promises.open(target, flags, 0o600);
+      try { await fh.writeFile(line, 'utf8'); } finally { await fh.close(); }
       return true;
     }).catch(() => false);
     return this._persistChain;

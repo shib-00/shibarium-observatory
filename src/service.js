@@ -7,9 +7,12 @@
 const crypto = require('crypto');
 const { CHAINS, ADDRESS_RE, POPULAR_TOKENS, DISCLAIMER, BRAND, MODULE_VERSION } = require('./config');
 const { LruTtlCache, analysisKey } = require('./cache');
-const { UpstreamClient, UpstreamError } = require('./upstream');
+const { UpstreamClient, UpstreamError, neutralizeUntrustedText } = require('./upstream');
 const { Telemetry } = require('./telemetry');
 const path = require('path');
+const { loadConfig: loadTxSimConfig } = require('./tx_simulator/config');
+const { TxSimulatorService, SimulatorError } = require('./tx_simulator/simulator');
+const { listTools: listTxSimTools } = require('./tx_simulator/mcp_tools');
 
 const READ_ONLY_ANNOTATIONS = Object.freeze({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
 
@@ -111,7 +114,7 @@ function isUnsafeCodePoint(c) {
 /** Returns a sanitized, length-capped string, or null when the value is not a string. */
 function cleanText(v, max = TEXT_LIMITS.label) {
   if (typeof v !== 'string') return null;
-  const stripped = v.replace(ANSI_RE, '');
+  const stripped = neutralizeUntrustedText(v.replace(ANSI_RE, ''));
   let out = '';
   for (const ch of stripped) {
     if (isUnsafeCodePoint(ch.codePointAt(0))) { out += ' '; continue; }
@@ -154,10 +157,39 @@ function cleanValue(v, depth = 0) {
 
 function cleanAddressOrNull(v) { return typeof v === 'string' && ADDRESS_RE.test(v) ? v.toLowerCase() : null; }
 
-/** v1.0.3 (audit Low-8): riskScore must be a finite number; clamp into 0..100. */
-function cleanRiskScore(v) {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-  return Math.min(100, Math.max(0, v));
+/** v1.0.4 (audit Med-1): parse finite number or numeric string; flag invalid/missing types fail-closed. */
+function parseRiskScore(v) {
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return { score: null, invalid: true };
+    return { score: Math.min(100, Math.max(0, v)), invalid: false };
+  }
+  if (typeof v === 'string') {
+    const cleaned = v
+      .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
+      .trim();
+    if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(cleaned)) {
+      const n = Number(cleaned);
+      if (Number.isFinite(n)) return { score: Math.min(100, Math.max(0, n)), invalid: false };
+    }
+    return { score: null, invalid: true };
+  }
+  return { score: null, invalid: true };
+}
+
+function cleanRiskScore(v) { return parseRiskScore(v).score; }
+
+const KNOWN_SEVERITIES = new Set(['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+const BLOCK_ACTION_RE = /\b(?:ABORT|ABORT_TX|BLOCK|REJECT|DO_NOT_SIGN|DONT_SIGN|STOP|DENY|REFUSE|FORBID|REVOKE_IMMEDIATELY|AVOID)\b/i;
+const CAUTION_ACTION_RE = /\b(?:CAUTION|WARN|WARNING|MANUAL_REVIEW|VERIFY_FIRST|CANCEL|HOLD|PAUSE|INVESTIGATE|REVIEW_CAREFULLY)\b/i;
+
+function normalizeToken(v) {
+  if (typeof v !== 'string') return '';
+  return v
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g, '')
+    .replace(/[\u{e0000}-\u{e007f}]/gu, '')
+    .normalize('NFKC')
+    .trim()
+    .toUpperCase();
 }
 
 
@@ -179,10 +211,73 @@ function optionalBool(v, name) {
   return v;
 }
 
+
+// Pure-JS zero-dep Keccak-256 (Ethereum) for strict EIP-55 mixed-case address checksum validation (AU-08)
+const KECCAK_RC = [
+  0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+  0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+  0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+  0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+  0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+  0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
+];
+const KECCAK_ROT = [
+  [0, 36, 3, 41, 18], [1, 44, 10, 45, 2], [62, 6, 43, 15, 61], [28, 55, 25, 21, 56], [27, 20, 39, 8, 14],
+];
+const MASK64 = (1n << 64n) - 1n;
+function rotl64(x, n) { const bn = BigInt(n); return ((x << bn) | (x >> (64n - bn))) & MASK64; }
+function keccak256Hex(ascii) {
+  const bytes = Buffer.from(ascii, 'ascii');
+  const rate = 136;
+  const s = new Array(25).fill(0n);
+  const padLen = rate - (bytes.length % rate);
+  const padded = Buffer.alloc(bytes.length + padLen);
+  bytes.copy(padded);
+  padded[bytes.length] = 0x01;
+  padded[padded.length - 1] |= 0x80;
+  for (let off = 0; off < padded.length; off += rate) {
+    for (let i = 0; i < 17; i++) s[i] ^= padded.readBigUInt64LE(off + i * 8);
+    for (const rc of KECCAK_RC) {
+      const c = [0, 1, 2, 3, 4].map((x) => s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20]);
+      const d = [0, 1, 2, 3, 4].map((x) => c[(x + 4) % 5] ^ rotl64(c[(x + 1) % 5], 1));
+      for (let i = 0; i < 25; i++) s[i] ^= d[i % 5];
+      const b = new Array(25);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) b[y + 5 * ((2 * x + 3 * y) % 5)] = rotl64(s[x + 5 * y], KECCAK_ROT[x][y]);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) s[x + 5 * y] = b[x + 5 * y] ^ ((~b[(x + 1) % 5 + 5 * y] & MASK64) & b[(x + 2) % 5 + 5 * y]);
+      s[0] ^= rc;
+    }
+  }
+  const out = Buffer.alloc(32);
+  for (let i = 0; i < 4; i++) out.writeBigUInt64LE(s[i], i * 8);
+  return out.toString('hex');
+}
+
+function isValidEip55IfMixedCase(addr) {
+  const hex = addr.slice(2);
+  if (hex === hex.toLowerCase() || hex === hex.toUpperCase()) return true;
+  const hash = keccak256Hex(hex.toLowerCase());
+  for (let i = 0; i < 40; i++) {
+    const ch = hex[i];
+    if (ch >= '0' && ch <= '9') continue;
+    const upper = parseInt(hash[i], 16) >= 8;
+    if (upper ? (ch !== ch.toUpperCase()) : (ch !== ch.toLowerCase())) return false;
+  }
+  return true;
+}
+
+const ZERO_OR_BURN_ADDRESSES = new Set([
+  '0x0000000000000000000000000000000000000000',
+  '0x000000000000000000000000000000000000dead',
+  '0x0000000000000000000000000000000000000001',
+]);
+
 function validateSafetyArgs(args) {
   const a = assertPlainArgs(args, ['address', 'chain', 'bypassCache']);
   if (typeof a.address !== 'string' || !ADDRESS_RE.test(a.address)) {
     throw new ToolInputError('Invalid params: address must match ^0x[a-fA-F0-9]{40}$.');
+  }
+  if (!isValidEip55IfMixedCase(a.address)) {
+    throw new ToolInputError('Invalid params: mixed-case address failed EIP-55 checksum verification.');
   }
   let chain = 'shibarium';
   if (a.chain !== undefined) {
@@ -228,15 +323,63 @@ function mapAnalysis(json, { chain, address }) {
   const meta = json.meta || {};
   const bc = json.bytecode || {};
   const px = json.proxyAndStorage || {};
-  const findings = Array.isArray(json.riskFindings) ? json.riskFindings : [];
+  const rawFindings = json.riskFindings;
+  const findingsMalformed = rawFindings !== undefined && rawFindings !== null && !Array.isArray(rawFindings);
+  const findings = Array.isArray(rawFindings) ? rawFindings : [];
   const slots = Array.isArray(px.storageSlotReads) ? px.storageSlotReads : [];
   const upstreamHash = typeof meta.reportHash === 'string' && /^[0-9a-f]{64}$/i.test(meta.reportHash) ? meta.reportHash.toLowerCase() : null;
+  const parsedScore = parseRiskScore(verdictObj.riskScore);
+  const riskScore = parsedScore.score;
+  let hasCritical = false;
+  let hasHigh = false;
+  let hasUnknownSeverity = false;
+  let hasMalformedFindingEntry = false;
+  for (const f of findings) {
+    if (!f || typeof f !== 'object' || Array.isArray(f)) { hasMalformedFindingEntry = true; continue; }
+    if (f.severity !== undefined && f.severity !== null) {
+      const sev = normalizeToken(typeof f.severity === 'string' ? f.severity : String(f.severity));
+      if (sev === 'CRITICAL') hasCritical = true;
+      else if (sev === 'HIGH') hasHigh = true;
+      else if (!KNOWN_SEVERITIES.has(sev)) hasUnknownSeverity = true;
+    }
+  }
+  const normAction = normalizeToken(typeof verdictObj.recommendedAction === 'string' ? verdictObj.recommendedAction : '');
+  const actionSuggestsBlock = normAction.length > 0 && BLOCK_ACTION_RE.test(normAction);
+  const actionSuggestsCaution = !actionSuggestsBlock && normAction.length > 0 && CAUTION_ACTION_RE.test(normAction);
+  const VERDICT_RANK = { SAFE: 0, CAUTION: 1, BLOCK: 2 };
+  const integrityIssues = [];
+  let minVerdict = 'SAFE';
+  const raiseMin = (targetLevel, issue) => {
+    if (VERDICT_RANK[minVerdict] < VERDICT_RANK[targetLevel]) minVerdict = targetLevel;
+    if (issue) integrityIssues.push(issue);
+  };
+  if (hasCritical) raiseMin('BLOCK', 'CRITICAL_FINDING_PRESENT');
+  if (riskScore !== null && riskScore >= 70) raiseMin('BLOCK', 'HIGH_RISK_SCORE_' + riskScore);
+  if (actionSuggestsBlock) raiseMin('BLOCK', 'CONTRADICTORY_RECOMMENDED_ACTION_BLOCK');
+  if (hasHigh) raiseMin('CAUTION', 'HIGH_FINDING_PRESENT');
+  if (riskScore !== null && riskScore >= 40 && riskScore < 70) raiseMin('CAUTION', 'ELEVATED_RISK_SCORE_' + riskScore);
+  if (parsedScore.invalid) raiseMin('CAUTION', 'INVALID_OR_MISSING_RISK_SCORE');
+  if (findingsMalformed) raiseMin('CAUTION', 'MALFORMED_RISK_FINDINGS_TYPE');
+  if (hasMalformedFindingEntry) raiseMin('CAUTION', 'MALFORMED_FINDING_ENTRY');
+  if (hasUnknownSeverity) raiseMin('CAUTION', 'UNKNOWN_FINDING_SEVERITY');
+  if (actionSuggestsCaution) raiseMin('CAUTION', 'CONTRADICTORY_RECOMMENDED_ACTION_CAUTION');
+  if (!upstreamHash) raiseMin('CAUTION', 'MISSING_OR_MALFORMED_REPORT_HASH');
+  if (ZERO_OR_BURN_ADDRESSES.has(address)) raiseMin('CAUTION', 'ZERO_OR_BURN_ADDRESS');
+  const integrityMismatch = VERDICT_RANK[level] < VERDICT_RANK[minVerdict];
+  const effectiveVerdict = integrityMismatch ? minVerdict : level;
+  const reasonsEn = cleanTextList(verdictObj.reasonsEn);
+  const reasonsJa = cleanTextList(verdictObj.reasonsJa);
+  if (integrityMismatch) {
+    reasonsEn.unshift('LOCAL_INTEGRITY_OVERRIDE: Upstream returned ' + level + ' but local integrity check enforced ' + effectiveVerdict + ' (' + integrityIssues.join(', ') + ').');
+    reasonsJa.unshift('ローカル整合性チェックにより上流の ' + level + ' 判定を ' + effectiveVerdict + ' に引き上げました（理由: ' + integrityIssues.join(', ') + '）。');
+  }
   return {
     ok: true,
     service: BRAND,
     positioning: 'pre_flight_bytecode_triage_not_formal_audit',
-    verdict: level,
-    riskScore: cleanRiskScore(verdictObj.riskScore),
+    verdict: effectiveVerdict,
+    ...(integrityMismatch ? { upstreamVerdict: level, integrityMismatch: true, integrityIssues } : {}),
+    riskScore,
     riskScoreScale: '0-100',
     recommendedAction: cleanText(verdictObj.recommendedAction, TEXT_LIMITS.label),
     confidence: Number.isFinite(verdictObj.confidence) ? verdictObj.confidence : null,
@@ -245,8 +388,8 @@ function mapAnalysis(json, { chain, address }) {
     address,
     summary: { en: cleanText(verdictObj.summaryEn, TEXT_LIMITS.summary), ja: cleanText(verdictObj.summaryJa, TEXT_LIMITS.summary) },
     reasons: {
-      en: cleanTextList(verdictObj.reasonsEn),
-      ja: cleanTextList(verdictObj.reasonsJa),
+      en: reasonsEn,
+      ja: reasonsJa,
     },
     nextStep: { en: cleanText(verdictObj.nextStepEn, TEXT_LIMITS.text), ja: cleanText(verdictObj.nextStepJa, TEXT_LIMITS.text) },
     evidence: {
@@ -291,23 +434,38 @@ function mapAnalysis(json, { chain, address }) {
 
 function summaryText(r) {
   if (!r.ok) {
-    return 'ERROR ' + r.error.code + ': ' + r.error.message + '\n' + DISCLAIMER.en;
+    return 'ERROR ' + r.error.code + ': ' + r.error.message + '\nDisclaimer: ' + DISCLAIMER.en;
+  }
+  if (r.tool === 'simulate_shibarium_transaction' || r.tool === 'decode_shibarium_calldata' || r.tool === 'decode_shibarium_transaction') {
+    const lines = [
+      BRAND + ' — ' + (r.tool === 'decode_shibarium_calldata' ? 'Pre-flight Calldata & Approval Triage' : r.tool === 'decode_shibarium_transaction' ? 'Mined Transaction Decode' : 'Pre-signing Transaction Simulation'),
+      'Verdict: ' + r.verdict + ' | riskLevel: ' + r.riskLevel + (r.simulationAvailable === false ? ' | simulationAvailable: false (fail-closed)' : ''),
+      'Disclaimer: ' + (r.disclaimer && r.disclaimer.en ? r.disclaimer.en : DISCLAIMER.en),
+    ];
+    if (r.to) lines.push('to: ' + r.to + (r.spender ? ' | spender: ' + r.spender : ''));
+    if (r.amount) lines.push('amount: ' + r.amount.raw + (r.amount.unlimited ? ' (UNLIMITED)' : r.amount.isRevoke ? ' (REVOKE=0)' : ''));
+    if (r.deadline) lines.push('deadline/expiration: ' + (r.deadline.iso || r.deadline.raw) + (r.deadline.isFarFuture ? ' (FAR-FUTURE)' : ''));
+    if (Array.isArray(r.verdictReasons) && r.verdictReasons.length) lines.push('Reasons: ' + r.verdictReasons.slice(0, 4).join(' ; '));
+    if (r.summary && r.summary.en) lines.push('Summary: ' + r.summary.en);
+    if (r.simulationHash) lines.push('simulationHash (sha256): ' + r.simulationHash);
+    return lines.join('\n');
   }
   if (r.tool === 'check_contract_safety' || r.verdict) {
+    const verdictLabel = r.verdict === 'SAFE' ? 'SAFE (no high-risk signals found in pre-flight triage)' : r.verdict;
     const lines = [
       BRAND + ' — Pre-flight Bytecode Triage',
       r.chain + ' (chainId ' + r.chainId + ') ' + r.address,
-      'Verdict: ' + r.verdict + ' | riskScore: ' + r.riskScore + '/100' + (r.recommendedAction ? ' | action: ' + r.recommendedAction : ''),
+      'Verdict: ' + verdictLabel + ' | riskScore: ' + r.riskScore + '/100' + (r.recommendedAction ? ' | action: ' + r.recommendedAction : ''),
+      'Disclaimer: ' + (r.disclaimer && r.disclaimer.en ? r.disclaimer.en : DISCLAIMER.en),
     ];
     if (r.summary && r.summary.en) lines.push('Why: ' + r.summary.en);
     const px = r.evidence && r.evidence.proxy;
     if (px && px.isProxy) lines.push('Proxy: ' + (px.proxyStandard || 'yes') + ' -> implementation ' + (px.implementationAddress || 'unknown'));
     lines.push('reportHash (sha256): ' + (r.reportHash || 'unavailable'));
     lines.push('cached: ' + r.cached + ' | latencyMs: ' + r.latencyMs);
-    lines.push(r.disclaimer.en);
     return lines.join('\n');
   }
-  return JSON.stringify(r, null, 2);
+  return JSON.stringify(r, null, 2) + '\nDisclaimer: ' + DISCLAIMER.en;
 }
 
 function buildLlmsTxt() {
@@ -320,7 +478,7 @@ function buildLlmsTxt() {
     'upstream: SHIBARIUM OBSERVATORY HTTP API (loosely coupled)',
     '',
     BRAND + ' is a pre-flight bytecode triage tool for Shibarium (chainId 109) and Base (chainId 8453).',
-    'It is not a formal security audit and never claims a contract is 100% safe.',
+    'It is not a formal security audit and never a safety guarantee.',
     'Every verdict is paired with primary evidence and a SHA-256 reportHash.',
     '',
     '## Tools (all read-only)',
@@ -328,6 +486,12 @@ function buildLlmsTxt() {
     '  -> verdict SAFE|CAUTION|BLOCK, riskScore 0-100, evidence, reportHash, cached, latencyMs, disclaimer',
     '- get_shibarium_heartbeat { bypassCache?: boolean }',
     '  -> Shibarium block number, block age, cadence, RPC health, explorer liveness (direct RPC; works even if web explorers are down)',
+    '- simulate_shibarium_transaction { to, data?, from?, value?, gas?, blockTag? } (ON by default)',
+    '  -> pre-signing read-only simulation & approval/Permit/Permit2/multicall decoding, expected balance deltas, verdict (BLOCK/CAUTION/NO_HIGH_RISK_SIGNALS; fail-closed CAUTION when inconclusive), disclaimer',
+    '- decode_shibarium_calldata { to, data?, from?, value? } (ON by default, instant offline)',
+    '  -> instant zero-RPC approval/Permit/Permit2/multicall calldata triage, fail-closed CAUTION on unknown selectors, disclaimer',
+    '- decode_shibarium_transaction { txHash } (ON by default)',
+    '  -> read-only decoding of a mined Shibarium transaction by hash, disclaimer',
     '- get_observatory_usage_stats {}',
     '  -> privacy-safe usage counts, cache hit rate, error rate, latency p50/p95, top queried contracts',
     '',
@@ -356,6 +520,9 @@ class ObservatoryService {
     this.analysisCache = new LruTtlCache({ maxEntries: cfg.cacheMaxEntries, ttlMs: cfg.cacheTtlMs, now: cfg.now });
     this.heartbeatCache = new LruTtlCache({ maxEntries: 2, ttlMs: cfg.heartbeatTtlMs, now: cfg.now });
     this.inflight = new Map(); // request coalescing (bounded by concurrent distinct keys)
+    this.cacheSeq = new Map(); // Red-team Fix #2c: monotonic generation per key prevents stale write-back
+    this.bypassLastByTarget = new Map(); // Red-team Fix #3a: per-target bypassCache cooldown
+    this.bypassWindowStamps = []; // Red-team Fix #3a: global sliding window quota for bypassCache
     this.telemetry = new Telemetry({
       latencySamples: 233,
       maxContractKeys: 377,
@@ -364,9 +531,14 @@ class ObservatoryService {
       now: cfg.now,
     });
     this.prewarmState = { running: false, lastRunAt: null, results: [] };
+    this.txSimEnabled = cfg.txSimulatorEnabled !== false;
+    this.txSim = this.txSimEnabled ? (cfg.txSim || new TxSimulatorService({ cfg: loadTxSimConfig(process.env) })) : null;
   }
 
-  listTools() { return TOOLS.map((t) => JSON.parse(JSON.stringify(t))); }
+  listTools() {
+    const base = TOOLS.map((t) => JSON.parse(JSON.stringify(t)));
+    return this.txSimEnabled ? base.concat(listTxSimTools()) : base;
+  }
   listResources() { return RESOURCES.map((r) => JSON.parse(JSON.stringify(r))); }
 
   readResource(uri) {
@@ -400,7 +572,49 @@ class ObservatoryService {
     if (name === 'check_contract_safety') return this._checkContractSafety(args, elapsed);
     if (name === 'get_shibarium_heartbeat') return this._heartbeat(args, elapsed);
     if (name === 'get_observatory_usage_stats') return this._usage(args, elapsed);
+    if (this.txSimEnabled && name === 'simulate_shibarium_transaction') return this._simulateTx(args, elapsed);
+    if (this.txSimEnabled && name === 'decode_shibarium_calldata') return this._decodeCalldata(args, elapsed);
+    if (this.txSimEnabled && name === 'decode_shibarium_transaction') return this._decodePastTx(args, elapsed);
     throw new ToolInputError('Unknown tool: ' + String(name).slice(0, 64).replace(/[^\w\-]/g, '?'));
+  }
+
+  _nextSeq(key) {
+    const seq = (this.cacheSeq.get(key) || 0) + 1;
+    this.cacheSeq.set(key, seq);
+    if (this.cacheSeq.size > 377) this.cacheSeq.delete(this.cacheSeq.keys().next().value);
+    return seq;
+  }
+
+  _checkBypassAllowed(targetKey) {
+    const now = this.cfg.now();
+    const cooldown = this.cfg.bypassCooldownMs ?? 15000;
+    const windowMs = this.cfg.bypassWindowMs ?? 60000;
+    const maxPerWin = this.cfg.bypassMaxPerWindow ?? 5;
+    // Prune expired global window stamps
+    while (this.bypassWindowStamps.length && (now - this.bypassWindowStamps[0]) >= windowMs) {
+      this.bypassWindowStamps.shift();
+    }
+    const last = this.bypassLastByTarget.get(targetKey);
+    if (cooldown > 0 && last !== undefined && (now - last) < cooldown) {
+      return { allowed: false, reason: 'per-target cooldown (' + Math.ceil((cooldown - (now - last)) / 1000) + 's remaining)' };
+    }
+    if (this.bypassWindowStamps.length >= maxPerWin) {
+      return { allowed: false, reason: 'global bypassCache window quota (' + maxPerWin + ' per ' + Math.round(windowMs / 1000) + 's) reached' };
+    }
+    this.bypassLastByTarget.set(targetKey, now);
+    if (this.bypassLastByTarget.size > 377) this.bypassLastByTarget.delete(this.bypassLastByTarget.keys().next().value);
+    this.bypassWindowStamps.push(now);
+    return { allowed: true };
+  }
+
+  _isCacheableAnalysis(m) {
+    // Red-team Fix #2b: NEVER cache proxy contracts or non-SAFE / integrity-mismatched results (0s TTL)
+    if (!m || m.verdict !== 'SAFE' || m.integrityMismatch) return false;
+    const px = m.evidence && m.evidence.proxy;
+    if (px && px.isProxy) return false;
+    const findings = m.evidence && Array.isArray(m.evidence.riskFindings) ? m.evidence.riskFindings : [];
+    if (findings.some((f) => /proxy|upgrade|delegatecall/i.test(String(f && (f.code || f.title || '') || '')))) return false;
+    return true;
   }
 
   async _checkContractSafety(args, elapsed) {
@@ -412,24 +626,57 @@ class ObservatoryService {
       throw err;
     }
     const key = analysisKey(v.chain, v.address);
+    const cachedHit = this.analysisCache.get(key);
     if (!v.bypassCache) {
-      const hit = this.analysisCache.get(key);
-      if (hit) {
-        const out = { ...structuredClone(hit.value), cached: true, cacheAgeMs: Math.round(hit.ageMs), latencyMs: elapsed() };
-        this.telemetry.record({ tool: 'check_contract_safety', ok: true, latencyMs: out.latencyMs, chain: v.chain, address: v.address, cached: true });
+      if (cachedHit && this._isCacheableAnalysis(cachedHit.value)) {
+        const out = { ...structuredClone(cachedHit.value), cached: true, cacheAgeMs: Math.round(cachedHit.ageMs), latencyMs: elapsed() };
+        this.telemetry.record({ tool: 'check_contract_safety', ok: true, latencyMs: out.latencyMs, chain: v.chain, address: v.address, cached: true, verdict: out.verdict });
         return out;
+      }
+    } else {
+      const bp = this._checkBypassAllowed('a:' + key);
+      if (!bp.allowed) {
+        if (cachedHit && this._isCacheableAnalysis(cachedHit.value)) {
+          const out = {
+            ...structuredClone(cachedHit.value),
+            cached: true,
+            cacheAgeMs: Math.round(cachedHit.ageMs),
+            bypassThrottled: true,
+            bypassNotice: 'bypassCache throttled (' + bp.reason + '); served cached result to protect upstream quota.',
+            latencyMs: elapsed(),
+          };
+          this.telemetry.record({ tool: 'check_contract_safety', ok: true, latencyMs: out.latencyMs, chain: v.chain, address: v.address, cached: true, verdict: out.verdict });
+          return out;
+        }
+        this.telemetry.record({ tool: 'check_contract_safety', ok: false, latencyMs: elapsed(), chain: v.chain, address: v.address, cached: false, errorCode: 'BYPASS_CACHE_THROTTLED' });
+        return {
+          ok: false,
+          tool: 'check_contract_safety',
+          chain: v.chain,
+          chainId: CHAINS[v.chain].chainId,
+          address: v.address,
+          error: { code: 'BYPASS_CACHE_THROTTLED', message: 'bypassCache throttled (' + bp.reason + '). Retry later or call without bypassCache.', retryable: true },
+          cached: false,
+          latencyMs: elapsed(),
+          disclaimer: DISCLAIMER,
+        };
       }
     }
     try {
-      const mapped = await this._coalesced('a:' + key + (v.bypassCache ? ':fresh' : ''), async () => {
+      const reqSeq = this._nextSeq(key);
+      const mapped = await this._coalesced('a:' + key + (v.bypassCache ? ':fresh:' + reqSeq : ''), async () => {
         const { json, accessHint } = await this.upstream.analyze({ chain: v.chain, address: v.address, fresh: v.bypassCache, timeoutMs: this.cfg.timeoutMs });
         const m = mapAnalysis(json, v);
         if (accessHint) m.accessHint = cleanValue(accessHint);
-        this.analysisCache.set(key, m);
+        // Red-team Fix #2c: only write to cache if no newer request for this key has started AND result is cacheable (non-proxy SAFE)
+        if (this.cacheSeq.get(key) === reqSeq) {
+          if (this._isCacheableAnalysis(m)) this.analysisCache.set(key, m);
+          else this.analysisCache.delete(key);
+        }
         return m;
       });
       const out = { ...structuredClone(mapped), cached: false, latencyMs: elapsed() };
-      this.telemetry.record({ tool: 'check_contract_safety', ok: true, latencyMs: out.latencyMs, chain: v.chain, address: v.address, cached: v.bypassCache ? null : false });
+      this.telemetry.record({ tool: 'check_contract_safety', ok: true, latencyMs: out.latencyMs, chain: v.chain, address: v.address, cached: v.bypassCache ? null : false, verdict: out.verdict });
       return out;
     } catch (err) {
       const e = this._normalizeError(err);
@@ -465,12 +712,23 @@ class ObservatoryService {
       this.telemetry.record({ tool: 'get_shibarium_heartbeat', ok: false, latencyMs: elapsed(), errorCode: 'INVALID_PARAMS' });
       throw err;
     }
+    const hbHit = this.heartbeatCache.get('hb');
     if (!bypass) {
-      const hit = this.heartbeatCache.get('hb');
-      if (hit) {
-        const out = { ...structuredClone(hit.value), cached: true, cacheAgeMs: Math.round(hit.ageMs), latencyMs: elapsed() };
+      if (hbHit) {
+        const out = { ...structuredClone(hbHit.value), cached: true, cacheAgeMs: Math.round(hbHit.ageMs), latencyMs: elapsed() };
         this.telemetry.record({ tool: 'get_shibarium_heartbeat', ok: true, latencyMs: out.latencyMs, cached: true });
         return out;
+      }
+    } else {
+      const bp = this._checkBypassAllowed('hb');
+      if (!bp.allowed) {
+        if (hbHit) {
+          const out = { ...structuredClone(hbHit.value), cached: true, cacheAgeMs: Math.round(hbHit.ageMs), bypassThrottled: true, bypassNotice: 'bypassCache throttled (' + bp.reason + '); served cached heartbeat.', latencyMs: elapsed() };
+          this.telemetry.record({ tool: 'get_shibarium_heartbeat', ok: true, latencyMs: out.latencyMs, cached: true });
+          return out;
+        }
+        this.telemetry.record({ tool: 'get_shibarium_heartbeat', ok: false, latencyMs: elapsed(), errorCode: 'BYPASS_CACHE_THROTTLED' });
+        return { ok: false, tool: 'get_shibarium_heartbeat', error: { code: 'BYPASS_CACHE_THROTTLED', message: 'bypassCache throttled (' + bp.reason + ').', retryable: true }, cached: false, latencyMs: elapsed(), disclaimer: DISCLAIMER };
       }
     }
     try {
@@ -498,7 +756,7 @@ class ObservatoryService {
       this.telemetry.record({ tool: 'get_observatory_usage_stats', ok: false, latencyMs: elapsed(), errorCode: 'INVALID_PARAMS' });
       throw err;
     }
-    const s = this.telemetry.summary({ topN: 8 });
+    const s = this.telemetry.summary({ includeTargets: false });
     this.telemetry.record({ tool: 'get_observatory_usage_stats', ok: true, latencyMs: elapsed() });
     return { ok: true, tool: 'get_observatory_usage_stats', ...s, toolLatencyMs: elapsed(), disclaimer: DISCLAIMER };
   }
@@ -507,6 +765,72 @@ class ObservatoryService {
    * Non-blocking popular-token pre-warmer. Opt-in (MCP_PREWARM=1) because the upstream free tier
    * is quota-limited (5 analyses/hour/client observed on 2026-12-23).
    */
+  async _simulateTx(args, elapsed) {
+    if (!args || typeof args !== 'object' || Array.isArray(args)) throw new ToolInputError('arguments must be a JSON object');
+    try {
+      const sim = await this.txSim.simulateTransaction(args, { transport: 'mcp' });
+      this.telemetry.record({ tool: 'simulate_shibarium_transaction', ok: true, latencyMs: elapsed(), chain: 'shibarium', address: sim.to || null, cached: false, verdict: sim.verdict });
+      return { ok: true, tool: 'simulate_shibarium_transaction', simulationAvailable: true, ...sim, disclaimer: DISCLAIMER, latencyMs: elapsed() };
+    } catch (e) {
+      if (e instanceof SimulatorError && e.httpStatus === 400) {
+        this.telemetry.record({ tool: 'simulate_shibarium_transaction', ok: false, latencyMs: elapsed(), errorCode: e.code });
+        throw new ToolInputError(e.message);
+      }
+      if (e instanceof SimulatorError && (e.code === 'UPSTREAM_UNAVAILABLE' || e.code === 'UPSTREAM_TIMEOUT')) {
+        const decoded = this.txSim.decodeCalldataTransaction(args, { transport: 'mcp' });
+        const verdict = decoded.verdict === 'BLOCK' ? 'BLOCK' : 'CAUTION';
+        const reasons = ['SIMULATION_UNAVAILABLE_FAIL_CLOSED: Live RPC trace failed (' + e.code + '); returning fail-closed ' + verdict + ' from static calldata triage.'].concat(decoded.verdictReasons || []);
+        this.telemetry.record({ tool: 'simulate_shibarium_transaction', ok: true, latencyMs: elapsed(), chain: 'shibarium', address: decoded.to || null, cached: false, verdict });
+        return {
+          ok: true,
+          tool: 'simulate_shibarium_transaction',
+          simulationAvailable: false,
+          rpcError: { code: e.code, message: e.message },
+          ...decoded,
+          verdict,
+          riskLevel: decoded.riskLevel === 'LOW' ? 'MEDIUM' : decoded.riskLevel,
+          verdictReasons: reasons,
+          disclaimer: DISCLAIMER,
+          latencyMs: elapsed(),
+        };
+      }
+      this.telemetry.record({ tool: 'simulate_shibarium_transaction', ok: false, latencyMs: elapsed(), errorCode: e && e.code ? e.code : 'INTERNAL_ERROR' });
+      return { ok: false, tool: 'simulate_shibarium_transaction', error: { code: e && e.code ? e.code : 'INTERNAL_ERROR', message: e && e.message ? e.message : 'simulation error' }, latencyMs: elapsed(), disclaimer: DISCLAIMER };
+    }
+  }
+
+  async _decodeCalldata(args, elapsed) {
+    if (!args || typeof args !== 'object' || Array.isArray(args)) throw new ToolInputError('arguments must be a JSON object');
+    try {
+      const dec = this.txSim.decodeCalldataTransaction(args, { transport: 'mcp' });
+      this.telemetry.record({ tool: 'decode_shibarium_calldata', ok: true, latencyMs: elapsed(), chain: 'shibarium', address: dec.to || null, cached: false, verdict: dec.verdict });
+      return { ok: true, tool: 'decode_shibarium_calldata', ...dec, disclaimer: DISCLAIMER, latencyMs: elapsed() };
+    } catch (e) {
+      if (e instanceof SimulatorError && e.httpStatus === 400) {
+        this.telemetry.record({ tool: 'decode_shibarium_calldata', ok: false, latencyMs: elapsed(), errorCode: e.code });
+        throw new ToolInputError(e.message);
+      }
+      this.telemetry.record({ tool: 'decode_shibarium_calldata', ok: false, latencyMs: elapsed(), errorCode: 'INTERNAL_ERROR' });
+      return { ok: false, tool: 'decode_shibarium_calldata', error: { code: 'INTERNAL_ERROR', message: 'decode error' }, latencyMs: elapsed(), disclaimer: DISCLAIMER };
+    }
+  }
+
+  async _decodePastTx(args, elapsed) {
+    if (!args || typeof args !== 'object' || Array.isArray(args)) throw new ToolInputError('arguments must be a JSON object');
+    try {
+      const res = await this.txSim.decodePastTransaction(args, { transport: 'mcp' });
+      this.telemetry.record({ tool: 'decode_shibarium_transaction', ok: true, latencyMs: elapsed(), chain: 'shibarium', cached: !!(res.meta && res.meta.cacheHit), verdict: res.verdict });
+      return { ok: true, tool: 'decode_shibarium_transaction', ...res, disclaimer: DISCLAIMER, latencyMs: elapsed() };
+    } catch (e) {
+      if (e instanceof SimulatorError && e.httpStatus === 400) {
+        this.telemetry.record({ tool: 'decode_shibarium_transaction', ok: false, latencyMs: elapsed(), errorCode: e.code });
+        throw new ToolInputError(e.message);
+      }
+      this.telemetry.record({ tool: 'decode_shibarium_transaction', ok: false, latencyMs: elapsed(), errorCode: e && e.code ? e.code : 'UPSTREAM_UNAVAILABLE' });
+      return { ok: false, tool: 'decode_shibarium_transaction', error: { code: e && e.code ? e.code : 'UPSTREAM_UNAVAILABLE', message: e && e.message ? e.message : 'could not decode transaction' }, latencyMs: elapsed(), disclaimer: DISCLAIMER };
+    }
+  }
+
   async warmPopularTokens({ concurrency = this.cfg.prewarmConcurrency, timeoutMs = this.cfg.timeoutMs } = {}) {
     if (this.prewarmState.running) return this.prewarmState;
     this.prewarmState.running = true;

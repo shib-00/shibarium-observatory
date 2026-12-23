@@ -2,7 +2,7 @@
   "manifestVersion": "1.0",
   "brand": "SHIBARIUM OBSERVATORY",
   "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)",
-  "releaseKitVersion": "1.0.3",
+  "releaseKitVersion": "1.0.4",
   "interfaceContractVersion": "1.0.0",
   "liveBilling": false,
   "versioningPolicy": {
@@ -23,13 +23,13 @@
     {
       "id": "shibarium-observatory.mcp-server",
       "name": "SHIBARIUM OBSERVATORY MCP Server",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "channel": "stable",
       "qaStatus": "qa-passed",
       "qaSummary": {
         "high": 0,
         "med": 0,
-        "verdict": "previous v1.0.2 full pass (independent QA); v1.0.3 applies pre-release security-audit fixes (Med-2, Med-3, Low-8); delta re-audit pending"
+        "verdict": "v1.0.3 passed internal independent QA 3-persona security delta re-audit (High 0 / Med 0, 2026-12-23); v1.0.4 adds default-ON Tx Simulator (Approve/Permit/Permit2/multicall) + 6 red-team hardening fixes + 41-case offline benchmark scored pass 40/40 (TK-07 unscored); BLOCK+CAUTION detection 95.7% (22/23), internal 3-persona red-team delta audit completed (High 0 / Med 0)"
       },
       "enabled": true,
       "enableFlag": null,
@@ -51,7 +51,10 @@
         "mcpTools": [
           "check_contract_safety",
           "get_shibarium_heartbeat",
-          "get_observatory_usage_stats"
+          "get_observatory_usage_stats",
+          "simulate_shibarium_transaction",
+          "decode_shibarium_calldata",
+          "decode_shibarium_transaction"
         ],
         "mcpResources": [
           "observatory://llms.txt",
@@ -76,15 +79,15 @@
     {
       "id": "shibarium-observatory.tx-simulator",
       "name": "SHIBARIUM OBSERVATORY Pre-Signing Transaction Simulator & Auto-Decoder",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "channel": "stable",
       "qaStatus": "qa-passed",
       "qaSummary": {
         "high": 0,
         "med": 0,
-        "verdict": "previous v1.0.1 full pass (independent QA); v1.0.2 applies pre-release security-audit fixes (Med-1, Low-1, Low-2, Low-3, Low-4); delta re-audit pending"
+        "verdict": "v1.0.2 passed internal independent QA 3-persona security delta re-audit (High 0 / Med 0, 2026-12-23); v1.0.3 adds Permit2 single/batch/transferFrom, deadline checks, aggregate3, truncated-calldata/native-drain/DELEGATECALL hardening (169/169 PASS local), bundled ON by default in mcp-server@1.0.4, bundled in mcp-server v1.0.4"
       },
-      "enabled": false,
+      "enabled": true,
       "enableFlag": "modules.txSimulator.enabled",
       "enableCondition": "QA passed (High 0 / Med 0). Kept off by default; switch modules.txSimulator.enabled to true to load it (config-only, no code change).",
       "required": false,
@@ -105,6 +108,7 @@
       "provides": {
         "mcpTools": [
           "simulate_shibarium_transaction",
+          "decode_shibarium_calldata",
           "decode_shibarium_transaction"
         ],
         "library": [
@@ -140,7 +144,7 @@
       "qaSummary": {
         "high": 0,
         "med": 0,
-        "verdict": "previous v1.0.2 full pass (independent QA); v1.0.3 applies pre-release security-audit fix (Low-5); delta re-audit pending"
+        "verdict": "v1.0.3 passed internal independent QA 3-persona security delta re-audit (High 0 / Med 0, 2026-12-23); optional module (default OFF)"
       },
       "enabled": false,
       "enableFlag": "modules.chainData.enabled",

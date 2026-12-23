@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * SHIBARIUM OBSERVATORY — MCP server configuration (shibarium-observatory.mcp-server@1.0.3)
+ * SHIBARIUM OBSERVATORY — MCP server configuration (shibarium-observatory.mcp-server@1.0.4)
  *
  * Zero dependencies. Every network destination is fixed by an allowlist: tool inputs can
  * never choose a URL, host, or path (SSRF-safe by construction).
  */
 
 const MODULE_ID = 'shibarium-observatory.mcp-server';
-const MODULE_VERSION = '1.0.3';
+const MODULE_VERSION = '1.0.4';
 const BRAND = 'SHIBARIUM OBSERVATORY';
 const POSITIONING = 'pre_flight_bytecode_triage_not_formal_audit';
 
@@ -39,8 +39,8 @@ const POPULAR_TOKENS = Object.freeze([
 ]);
 
 const DISCLAIMER = Object.freeze({
-  en: 'This is a pre-flight bytecode triage screen from SHIBARIUM OBSERVATORY, not a formal security audit. It never claims a contract is 100% safe. Always review the primary evidence and reportHash before any transaction or approval.',
-  ja: 'これは SHIBARIUM OBSERVATORY による取引・承認前の高速一次診断です。正式なセキュリティ監査ではなく、「絶対に安全」とは断言しません。取引や承認の前に、一次根拠と reportHash を必ず確認してください。',
+  en: 'Pre-flight read-only triage from SHIBARIUM OBSERVATORY — NOT a formal security audit and NOT a safety guarantee. Always review the primary evidence and reportHash before any transaction or approval.',
+  ja: 'これは SHIBARIUM OBSERVATORY による読み取り専用の取引・承認前一次診断です。正式なセキュリティ監査ではなく、安全を保証するものではありません。取引や承認の前に、一次根拠と reportHash を必ず確認してください。',
 });
 
 function intEnv(name, def, min, max) {
@@ -58,7 +58,8 @@ function boolEnv(name, def) {
 }
 
 function isLoopbackHost(hostname) {
-  return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]' || hostname === '::1';
+  const h = String(hostname || '').toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1' || h === '0.0.0.0' || h.startsWith('127.');
 }
 
 /** Validate and normalise an upstream base URL against the fixed allowlist. Throws on violation. */
@@ -87,39 +88,115 @@ function readApiKey(raw) {
   return s;
 }
 
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+
+const DEFAULT_TELEMETRY_DIR = path.join(os.tmpdir(), 'shibarium-observatory-telemetry');
+
+/**
+ * Red-team Fix #6: restrict MCP_TELEMETRY_PATH strictly inside an allowed telemetry directory,
+ * require .jsonl/.ndjson extension, reject symlinks on parent dirs and target, and never allow
+ * overwriting non-telemetry or sensitive files.
+ */
+function resolveSafeTelemetryPath(raw, allowedBaseDir = DEFAULT_TELEMETRY_DIR) {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.includes('\0')) throw new Error('telemetry_path_invalid: empty or null byte');
+  const baseAbs = path.resolve(allowedBaseDir);
+  const candidate = path.isAbsolute(trimmed) ? path.resolve(trimmed) : path.resolve(baseAbs, trimmed);
+  const rel = path.relative(baseAbs, candidate);
+  if (rel.startsWith('..') || path.isAbsolute(rel) || rel === '') {
+    throw new Error('telemetry_path_not_allowed: path must stay inside ' + baseAbs);
+  }
+  const ext = path.extname(candidate).toLowerCase();
+  if (ext !== '.jsonl' && ext !== '.ndjson') {
+    throw new Error('telemetry_path_not_allowed: extension must be .jsonl or .ndjson');
+  }
+  // Check existing components for symlinks
+  let cur = baseAbs;
+  if (fs.existsSync(cur) && fs.lstatSync(cur).isSymbolicLink()) {
+    throw new Error('telemetry_path_symlink: allowed base dir is a symbolic link');
+  }
+  const parts = rel.split(path.sep);
+  for (const part of parts) {
+    cur = path.join(cur, part);
+    if (fs.existsSync(cur)) {
+      const st = fs.lstatSync(cur);
+      if (st.isSymbolicLink()) throw new Error('telemetry_path_symlink: symbolic links are not allowed');
+      if (cur === candidate && !st.isFile()) throw new Error('telemetry_path_invalid: target is not a regular file');
+    }
+  }
+  return candidate;
+}
+
 function loadConfig(overrides = {}) {
-  const cfg = {
-    upstreamBase: resolveUpstream(overrides.upstreamBase ?? process.env.OBSERVATORY_UPSTREAM),
-    timeoutMs: overrides.timeoutMs ?? intEnv('MCP_UPSTREAM_TIMEOUT_MS', 15000, 100, 120000),
-    heartbeatTimeoutMs: overrides.heartbeatTimeoutMs ?? intEnv('MCP_HEARTBEAT_TIMEOUT_MS', 8000, 100, 60000),
-    cacheMaxEntries: overrides.cacheMaxEntries ?? intEnv('MCP_CACHE_MAX_ENTRIES', 233, 1, 10000),
-    cacheTtlMs: overrides.cacheTtlMs ?? intEnv('MCP_CACHE_TTL_MS', 377000, 1, 86400000),
-    heartbeatTtlMs: overrides.heartbeatTtlMs ?? intEnv('MCP_HEARTBEAT_TTL_MS', 13000, 1, 600000),
-    maxUpstreamBytes: overrides.maxUpstreamBytes ?? 2 * 1024 * 1024,
-    prewarm: overrides.prewarm ?? boolEnv('MCP_PREWARM', false),
-    prewarmConcurrency: overrides.prewarmConcurrency ?? 2,
-    telemetryPersist: overrides.telemetryPersist ?? boolEnv('MCP_TELEMETRY_PERSIST', false),
-    telemetryPath: overrides.telemetryPath ?? process.env.MCP_TELEMETRY_PATH ?? null,
-    httpHost: overrides.httpHost ?? process.env.MCP_HTTP_HOST ?? '127.0.0.1',
-    httpPort: overrides.httpPort ?? intEnv('MCP_HTTP_PORT', 8791, 0, 65535),
-    maxBodyBytes: overrides.maxBodyBytes ?? 64 * 1024,
-    rateLimitMax: overrides.rateLimitMax ?? intEnv('MCP_RATE_LIMIT_MAX', 120, 1, 100000),
-    rateLimitWindowMs: overrides.rateLimitWindowMs ?? intEnv('MCP_RATE_LIMIT_WINDOW_MS', 60000, 1000, 3600000),
-    rateLimitMaxEntries: overrides.rateLimitMaxEntries ?? 377,
-    allowedHosts: overrides.allowedHosts ?? null,
-    allowedOrigins: overrides.allowedOrigins ?? null,
-    fetchImpl: overrides.fetchImpl ?? globalThis.fetch,
-    now: overrides.now ?? (() => Date.now()),
-    log: overrides.log ?? ((msg) => { try { process.stderr.write('[observatory-mcp] ' + msg + '\n'); } catch {} }),
+  const log = overrides.log || ((msg) => process.stderr.write('[observatory-mcp] ' + msg + '\n'));
+  const upstreamBase = resolveUpstream(overrides.upstreamBase ?? process.env.OBSERVATORY_UPSTREAM);
+  const parsedUp = new URL(upstreamBase);
+  const allowLoopbackKey = overrides.allowLoopbackApiKeyForTest === true;
+  // Optional paid-tier API key (default OFF). Red-team Fix #6: NEVER send API key to loopback or non-HTTPS hosts.
+  const rawKey = overrides.upstreamApiKey !== undefined ? overrides.upstreamApiKey : process.env.OBSERVATORY_API_KEY;
+  if (typeof rawKey === 'string' && /[\r\n\u0000-\u001f\u007f]/.test(rawKey)) {
+    throw new Error('invalid_api_key: contains forbidden control characters');
+  }
+  let upstreamApiKey = typeof rawKey === 'string' && rawKey.trim().length > 0 && rawKey.trim().length <= 256 ? rawKey.trim() : '';
+  let apiKeyBlockedReason = null;
+  if (upstreamApiKey && !allowLoopbackKey && (parsedUp.protocol !== 'https:' || isLoopbackHost(parsedUp.hostname))) {
+    apiKeyBlockedReason = 'OBSERVATORY_API_KEY stripped: refusing to send credentials to loopback or non-HTTPS upstream (' + parsedUp.origin + ')';
+    log('WARN: ' + apiKeyBlockedReason);
+    upstreamApiKey = '';
+  }
+
+  const telemetryDir = overrides.telemetryAllowedDir || DEFAULT_TELEMETRY_DIR;
+  const rawTelPath = overrides.telemetryPath !== undefined ? overrides.telemetryPath : process.env.MCP_TELEMETRY_PATH;
+  const telemetryPath = rawTelPath ? resolveSafeTelemetryPath(rawTelPath, telemetryDir) : path.join(telemetryDir, 'telemetry.jsonl');
+
+  const rawTtl = overrides.cacheTtlMs !== undefined ? overrides.cacheTtlMs : intEnv('MCP_CACHE_TTL_MS', 45000, 1000, 60000);
+  const cacheTtlMs = Math.max(1000, Math.min(60000, Number(rawTtl) || 45000));
+
+  const out = {
+    upstreamBase,
+    apiKeyBlockedReason,
+    allowLoopbackApiKeyForTest: allowLoopbackKey,
+    timeoutMs: intEnv('MCP_UPSTREAM_TIMEOUT_MS', 15000, 500, 60000),
+    heartbeatTimeoutMs: intEnv('MCP_HEARTBEAT_TIMEOUT_MS', 8000, 500, 30000),
+    cacheMaxEntries: intEnv('MCP_CACHE_MAX_ENTRIES', 233, 8, 987),
+    cacheTtlMs,
+    heartbeatTtlMs: intEnv('MCP_HEARTBEAT_TTL_MS', 13000, 1000, 60000),
+    bypassCooldownMs: overrides.bypassCooldownMs !== undefined ? overrides.bypassCooldownMs : intEnv('MCP_BYPASS_COOLDOWN_MS', 15000, 0, 300000),
+    bypassMaxPerWindow: overrides.bypassMaxPerWindow !== undefined ? overrides.bypassMaxPerWindow : intEnv('MCP_BYPASS_MAX_PER_WINDOW', 5, 1, 60),
+    bypassWindowMs: overrides.bypassWindowMs !== undefined ? overrides.bypassWindowMs : intEnv('MCP_BYPASS_WINDOW_MS', 60000, 1000, 3600000),
+    maxUpstreamBytes: intEnv('MCP_MAX_UPSTREAM_BYTES', 2 * 1024 * 1024, 16384, 4 * 1024 * 1024),
+    httpHost: process.env.MCP_HTTP_HOST || '127.0.0.1',
+    httpPort: intEnv('MCP_HTTP_PORT', 8791, 0, 65535),
+    maxBodyBytes: intEnv('MCP_MAX_BODY_BYTES', 64 * 1024, 1024, 256 * 1024),
+    rateLimitMax: intEnv('MCP_RATE_LIMIT_MAX', 120, 5, 10000),
+    rateLimitMaxEntries: intEnv('MCP_RATE_LIMIT_MAX_ENTRIES', 377, 16, 4096),
+    rateLimitWindowMs: intEnv('MCP_RATE_LIMIT_WINDOW_MS', 60000, 1000, 3600000),
+    httpMaxConcurrent: overrides.httpMaxConcurrent !== undefined ? overrides.httpMaxConcurrent : intEnv('MCP_HTTP_MAX_CONCURRENT', 8, 1, 64),
+    httpMaxQueue: overrides.httpMaxQueue !== undefined ? overrides.httpMaxQueue : intEnv('MCP_HTTP_MAX_QUEUE', 21, 0, 233),
+    statsAdminToken: typeof (overrides.statsAdminToken ?? process.env.MCP_STATS_ADMIN_TOKEN) === 'string' ? String(overrides.statsAdminToken ?? process.env.MCP_STATS_ADMIN_TOKEN).trim() : '',
+    prewarm: boolEnv('MCP_PREWARM', false),
+    telemetryPersist: boolEnv('MCP_TELEMETRY_PERSIST', false),
+    telemetryPath,
+    telemetryAllowedDir: telemetryDir,
+    txSimulatorEnabled: boolEnv('OBSERVATORY_TX_SIMULATOR_ENABLED', true),
+    fetchImpl: globalThis.fetch,
+    now: () => Date.now(),
+    ...overrides,
+    apiKeyBlockedReason,
+    cacheTtlMs,
+    telemetryPath,
+    log,
   };
-  Object.defineProperty(cfg, 'upstreamApiKey', {
-    value: readApiKey(overrides.upstreamApiKey ?? process.env.OBSERVATORY_API_KEY),
-    enumerable: false, writable: false, configurable: false,
-  });
-  return Object.freeze(cfg);
+  delete out.upstreamApiKey;
+  Object.defineProperty(out, 'upstreamApiKey', { value: upstreamApiKey, enumerable: false, writable: false, configurable: false });
+  return out;
 }
 
 module.exports = {
+  resolveSafeTelemetryPath, DEFAULT_TELEMETRY_DIR,
   MODULE_ID, MODULE_VERSION, BRAND, POSITIONING, SUPPORTED_PROTOCOL_VERSIONS, LATEST_PROTOCOL_VERSION,
   DEFAULT_UPSTREAM, UPSTREAM_ALLOWLIST, CHAINS, ADDRESS_RE, POPULAR_TOKENS, DISCLAIMER,
   loadConfig, resolveUpstream, isLoopbackHost,

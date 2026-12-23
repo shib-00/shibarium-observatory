@@ -2,186 +2,148 @@
 
 **Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)** for AI agents on Shibarium (chain ID 109) and Base (chain ID 8453).
 
-- Read-only. No API key required. No wallet, no private keys, no signing, no transactions.
-- Zero npm dependencies (Node.js >= 18.17 built-ins only).
-- stdio and Streamable HTTP transports.
-- Version **1.0.3** — includes fixes for the pre-release security audit (Med-2, Med-3, Low-8); independent delta re-audit pending. Previous version 1.0.2: independent QA full pass (High 0 / Med 0).
+- **Read-only**: No wallet, no private keys, no signing, no transactions, no API key required.
+- **Zero npm dependencies**: Node.js >= 18.17 built-ins only.
+- **6 tools ON by default**: Contract bytecode triage + pre-signing Tx Simulator + instant offline Approve / Permit / Permit2 / multicall calldata decoder.
+- **Version 1.0.4**: Bundled automated and red-team test suite `npm test`: **139/139 PASS (0 FAIL / 0 SKIP)**. 41-case offline benchmark: scored pass **40/40** (`TK-07` unscored, informational); BLOCK+CAUTION detection **95.7% (22/23)**.
 
-> SHIBARIUM OBSERVATORY is **not** a formal security audit. Its results are a fast first-pass triage based on automated primary observation and measured flags. They are never a guarantee that a contract or transaction is safe. Every analysis returns primary evidence, a SHA-256 \`reportHash\`, and a disclaimer.
+> **Important Disclaimer (Not a Formal Audit / Not a Safety Guarantee):**
+> SHIBARIUM OBSERVATORY is **not** a formal third-party smart-contract security audit, and its outputs are **never** a safety guarantee. Results are automated pre-flight primary triage and read-only simulation based on current chain state and observed flags. Even when no high-risk signals are detected, always verify primary evidence, `reportHash` / `simulationHash`, and contract source before signing or approving any transaction.
+
+---
+
+## 30-Second Quickstart (30秒導入)
+
+### Option A: Claude Desktop (`.mcpb` Drag & Drop)
+1. Download `shibarium-observatory-mcp-server-1.0.4.mcpb` from the GitHub Release (and verify its SHA-256 against `SHA256SUMS.txt`).
+2. Open **Claude Desktop -> Settings -> Extensions** and drag-and-drop the `.mcpb` file.
+3. No API key is needed. All 6 read-only tools are immediately available.
+
+### Option B: Copy-Paste Config (Claude Desktop / Cursor / Windsurf)
+
+**Claude Desktop** (`claude_desktop_config.json`) / **Cursor** (`.cursor/mcp.json`) / **Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "shibarium-observatory": {
+      "command": "npx",
+      "args": ["-y", "@shib-00/shibarium-observatory-mcp"]
+    }
+  }
+}
+```
+
+*(Note: `@shib-00/shibarium-observatory-mcp` is not yet published on npm. Until it is, run directly from a clone of this repository or from the `.mcpb` release asset:)*
+
+```json
+{
+  "mcpServers": {
+    "shibarium-observatory": {
+      "command": "node",
+      "args": ["/path/to/shibarium-observatory/bin/stdio.js"]
+    }
+  }
+}
+```
+
+### Option C: Local Streamable HTTP & Bundled Tests
+```bash
+node bin/stdio.js            # stdio transport (MCP clients)
+node src/http_server.js      # Streamable HTTP on http://127.0.0.1:8791/mcp
+npm test                     # Run full bundled automated & red-team test suite
+```
 
 ---
 
 ## 日本語での概要
 
-**SHIBARIUM OBSERVATORY MCP Server** は、AIエージェントが取引や承認をする「前」に、コントラクトの危険度をすばやく一次診断するための読み取り専用ツールです（取引・承認前の高速一次診断）。
+**SHIBARIUM OBSERVATORY MCP Server (v1.0.4)** は、AIエージェントが取引や承認を行う「前」に、コントラクトのバイトコード一次診断と、署名前の取引シミュレーション・承認（Approve / Permit / Permit2 / multicall）解読を行う読み取り専用ツールです。
 
-- **check_contract_safety**：コントラクトの危険度を SAFE / CAUTION / BLOCK で返します。根拠（バイトコード、プロキシ情報など）と \`reportHash\` つきです。
-- **get_shibarium_heartbeat**：シバリウムが今動いているか（ブロック番号・ブロック間隔・エクスプローラーの状態）を返します。
-- **get_observatory_usage_stats**：このツールの利用回数を、個人情報なしで集計して返します。
-
-財布・秘密鍵・送金には一切触れません。正式な監査ではなく、安全を保証するものでもありません。
+- 財布・秘密鍵・署名・送金には一切触れません（完全読み取り専用・外部npm依存ゼロ）。
+- **正式な外部セキュリティ監査ではなく、安全を保証するものでもありません。** 危険サインが見つからなかった場合でも、一次根拠とハッシュ（`reportHash` / `simulationHash`）を必ず確認してください。
+- 判定できない場合（不明・途中切断の関数呼び出し、RPCトレース取得不能、トレース上限打切り、ゼロ/バーンアドレス等）は、フェイルクローズドで `CAUTION`（慎重確認）を返します。
 
 ---
 
-## Tools
+## Default-ON Tools (標準搭載6ツール)
 
-| Tool | Inputs | Output (summary) |
+All 6 tools are enabled by default in `tools/list`, annotated `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and include the non-audit / no-safety-guarantee disclaimer in every response.
+
+| Tool | Purpose | Key Outputs |
 |---|---|---|
-| \`check_contract_safety\` | \`address\` (\`^0x[a-fA-F0-9]{40}$\`, required), \`chain\` (\`shibarium\` \| \`base\`, default \`shibarium\`), \`bypassCache\` (boolean) | \`verdict\`, \`riskScore\`, \`evidence\` (opcodes, selectors, EIP-1967 proxy slots, implementation/admin, risk findings), \`reportHash\`, \`cached\`, \`latencyMs\`, \`disclaimer\` |
-| \`get_shibarium_heartbeat\` | \`bypassCache\` (boolean) | Shibarium status, block number, block age/interval, RPC latency, explorer liveness, \`dataQuality\`, \`reportHash\` |
-| \`get_observatory_usage_stats\` | none | calls per tool/chain, cache hit rate, error rate, latency p50/p95 |
+| `check_contract_safety` | Pre-flight bytecode & EIP-1967 proxy triage on Shibarium (109) / Base (8453) with strict EIP-55 mixed-case checksum check & zero/burn guard | `verdict` (`SAFE` [no high-risk signals detected] / `CAUTION` / `BLOCK`), `riskScore`, `evidence`, `reportHash`, `disclaimer` |
+| `simulate_shibarium_transaction` | Read-only pre-signing simulation via `debug_traceCall` + `prestateTracer` (fail-closed `CAUTION` / `BLOCK` if RPC unavailable) | `verdict` (`NO_HIGH_RISK_SIGNALS` / `CAUTION` / `BLOCK`), `to`, `spender`, `amount`, `deadline`, `expectedBalanceDelta`, `verdictReasons`, `simulationHash`, `disclaimer` |
+| `decode_shibarium_calldata` | Instant zero-RPC calldata & approval decoder: ERC-20 `approve` (unlimited / limited / `revoke=0`), `setApprovalForAll`, EIP-2612 & DAI `permit`, Uniswap `Permit2` (`approve`, single/batch `permit`, `permitTransferFrom`, `permitWitnessTransferFrom`), nested `multicall` / `aggregate` / `aggregate3` | `verdict` (`NO_HIGH_RISK_SIGNALS` / `CAUTION` / `BLOCK`; fail-closed `CAUTION` on unknown or truncated calldata), `to`, `spender`, `amount`, `deadline`, `approvalAnalysis`, `verdictReasons`, `disclaimer` |
+| `decode_shibarium_transaction` | Read-only decode of a mined Shibarium tx by hash | `verdict`, `status`, `decodedCall`, `assets`, `expectedBalanceDelta`, `warnings`, `disclaimer` |
+| `get_shibarium_heartbeat` | Live direct-RPC Shibarium network status (works even when web explorers are down) | block number, cadence, RPC latency, explorer liveness, `dataQuality`, `reportHash`, `disclaimer` |
+| `get_observatory_usage_stats` | Aggregate privacy-safe server counters (no IP addresses, no queried contract list exposed without admin token) | `totalCalls`, `cache`, `byVerdict`, `latencyMs`, `disclaimer` |
 
-All tools are annotated \`readOnlyHint: true\`, \`destructiveHint: false\`, \`idempotentHint: true\`.
+### Optional Module (Default OFF)
+- **Chain Data** (`v1.0.3`): Direct-RPC + `scan.shibfun.app` fallback balances and activity history. Independent sibling module; not bundled in the default `.mcpb`.
 
-Resources: \`observatory://llms.txt\`, \`observatory://popular-tokens\`.
+---
 
-Protocol: MCP JSON-RPC 2.0, versions \`2025-06-18\`, \`2025-03-26\`, \`2024-11-05\`. JSON-RPC array batches are rejected.
+## Verification & Review Status (確認・検証状況)
 
-## Quickstart
+We distinguish clearly between **who** verified, **what** was checked, and **how far**:
 
-Requirements: Node.js >= 18.17.
+| Scope | Who Verified | What Was Checked | Result & Date |
+|---|---|---|---|
+| **v1.0.3** (`mcp-server@1.0.3`, `tx-simulator@1.0.2`, `chain-data@1.0.3`, `release-kit@1.0.3`) | Internal independent QA review team (project's own review team; **not** an external audit firm) | 3-persona local adversarial security delta re-audit (malicious contract, AI/API attacker, release artifact attacker), opsec, zero-dep, SHA-256 | **PASS (High 0 / Med 0)** — 2026-12-23 |
+| **v1.0.4** (`mcp-server@1.0.4`, `tx-simulator@1.0.3`, `release-kit@1.0.4`) | Local automated unit/integration/red-team test suites & 41-case 5-category benchmark | Default-ON Tx Simulator, Approve/Permit/Permit2/multicall decoding, normal exact/revoke=0 non-BLOCK tests, fail-closed `CAUTION`, 6 red-team hardening fixes (verdict integrity, EN+JP prompt-injection & URL allowlist, 45s/0s proxy cache TTL + monotonic seq, `bypassCache` throttle + HTTP concurrency cap, stats/health minimization, loopback API-key strip + safe `.jsonl` telemetry path), EIP-55 checksum & zero/burn guard, bundled `npm test` | **Local Automated PASS (0 FAIL) & Benchmark 40/40 scored PASS (0 misses)** — 2026-12-23. Internal 3-persona red-team delta audit completed (High 0 / Med 0); third-party evidence review: conditional pass. Not an external audit. |
 
-### Option A — from a GitHub release / clone (stdio)
+---
 
-\`\`\`bash
-git clone https://github.com/shib-00/shibarium-observatory.git
-cd shibarium-observatory
-node bin/stdio.js
-\`\`\`
+## Security & Hardening Highlights (v1.0.4)
 
-### Claude Desktop
+- **Strictly read-only**: Only allowlisted GET endpoints and read-only JSON-RPC methods; write/signing methods are hard-blocked before any socket opens.
+- **Upstream integrity & prompt-injection defense**: Local verdict-integrity check overrides contradictory upstream `SAFE` responses (high `riskScore`, critical/high findings, missing `reportHash`, or zero/burn address -> forced `CAUTION`/`BLOCK`). EN & JP prompt-injection directives are neutralized and unapproved external URLs are blocked.
+- **Cache freshness**: Short 45 s default TTL (60 s max), 0 s caching for proxy and non-SAFE contracts, and monotonic per-key sequence numbers to prevent stale in-flight write-back races.
+- **Abuse & quota protection**: `bypassCache` per-target cooldown and sliding window quota, bounded per-IP rate limiting (no eviction reset), and global concurrency caps on both stdio and HTTP transports.
+- **Credential & filesystem hygiene**: `OBSERVATORY_API_KEY` is never sent to loopback or non-HTTPS origins and is redacted in 3 stages; `MCP_TELEMETRY_PATH` is restricted to `.jsonl`/`.ndjson` inside a dedicated telemetry directory with symlink rejection (`O_NOFOLLOW`).
+- **Privacy**: Unauthenticated `get_observatory_usage_stats`, `/v1/telemetry/summary`, and `/health` never expose queried contract lists or internal paths.
 
-Edit \`claude_desktop_config.json\` (macOS: \`~/Library/Application Support/Claude/\`, Windows: \`%APPDATA%\Claude\`):
+---
 
-\`\`\`json
-{
-  "mcpServers": {
-    "shibarium-observatory": {
-      "command": "node",
-      "args": ["/absolute/path/to/shibarium-observatory/bin/stdio.js"]
-    }
-  }
-}
-\`\`\`
 
-### Cursor
+---
 
-Add to \`~/.cursor/mcp.json\` (global) or \`.cursor/mcp.json\` (project):
+## Measured Results (実測値 — v1.0.4, 2026-12-23)
 
-\`\`\`json
-{
-  "mcpServers": {
-    "shibarium-observatory": {
-      "command": "node",
-      "args": ["/absolute/path/to/shibarium-observatory/bin/stdio.js"]
-    }
-  }
-}
-\`\`\`
+- **Clean-environment install to first verdict (`/tmp` tarball -> stdio `decode_shibarium_calldata`)**: **0.053 s** (53 ms; 0 external dependencies)
+- **Clean-environment install to live Shibarium RPC simulation (`simulate_shibarium_transaction`, Chain ID 109)**: **0.637 s** total (0.585 s live RPC trace)
+- **Warm cache hit (`check_contract_safety` non-proxy SAFE)**: **0.2 ms**
+- **41-case 5-category offline benchmark**: **40 / 40 scored PASS** (a pass against the scoring criteria, not a detection rate; `TK-07` unscored, informational). See the benchmark section below for detection metrics with denominators and limitations.
 
-### Windsurf
+## 41-Case Benchmark (v1.0.4) — Results & Limitations
 
-Add to \`~/.codeium/windsurf/mcp_config.json\`:
+**Measurement scope:** The 41-case benchmark is an **offline fixed-fixture measurement** at pinned Shibarium block **#20442491** (block hash `0x2440c481adbc0ba694832e543930b0c272e63ac9e548cc3aa6e20c5d2b3a6e60`). It replays fixed fixtures (calldata, mock RPC traces, mock upstream JSON) and measures the local decision logic only. **Live upstream API triage is unverified**, because the live upstream calls were rate-limited by the free tier (HTTP 429, `UPSTREAM_RATE_LIMITED`). Read-only live RPC checks at the pinned block (`eth_chainId == 109`, pinned block hash, `eth_getCode`, EIP-1967 implementation slot) passed.
 
-\`\`\`json
-{
-  "mcpServers": {
-    "shibarium-observatory": {
-      "command": "node",
-      "args": ["/absolute/path/to/shibarium-observatory/bin/stdio.js"]
-    }
-  }
-}
-\`\`\`
+Dataset: 41 cases = 40 scored + 1 unscored informational case (`TK-07`).
 
-stdout carries only JSON-RPC messages; diagnostics go to stderr.
+| Metric | Result (with denominator) |
+|---|---|
+| Scored benchmark pass (採点基準の合格。検出率ではない / a pass against the scoring criteria, **not** a detection rate) | **40/40** (`TK-07` unscored, informational) |
+| BLOCK+CAUTION detection on dangerous cases (危険ケースを BLOCK または CAUTION で検出) | **95.7% (22/23)** |
+| Strict BLOCK detection on dangerous cases (厳密 BLOCK 検出) | **73.9% (17/23)** |
+| False BLOCK rate on benign cases (正常系の誤BLOCK率) | **0% (0/9)** |
+| Fail-closed compliance on undecodable / inconclusive cases | **100% (7/7)** |
+| Dangerous cases passed through as low-risk | **0/23** (the remaining dangerous case, `AU-08`, was rejected at input with `-32602 ERROR`) |
 
-### Streamable HTTP (local)
+Breakdown of the 41 cases: 23 dangerous + 9 benign + 9 other (7 fail-closed + 1 injection-only `AU-05` + 1 unscored `TK-07`).
 
-\`\`\`bash
-npm run start:http     # POST http://127.0.0.1:8791/mcp
-\`\`\`
+Reproduce offline from a clone of this repository:
 
-\`\`\`json
-{ "mcpServers": { "shibarium-observatory": { "url": "http://127.0.0.1:8791/mcp" } } }
-\`\`\`
+```bash
+cd benchmark && node run_benchmark.mjs --mode=offline --sut=.. --no-write
+# expected RESULT_SHA256: 86e888325622c9f369035456d4ae4f22e1980cb37a437ac509eb62caeac03cb0
+```
 
-The HTTP transport binds to \`127.0.0.1\` by default and is meant for local use.
+Files: [`benchmark/`](benchmark/) (runner, dataset `cases.v1.json`, recorded offline and live results, and [`benchmark/README.md`](benchmark/README.md)).
 
-## Measured benchmarks (v1.0.2 independent QA, 2026-12-23 JST)
-
-Live, read-only calls to the public SHIBARIUM OBSERVATORY API.
-
-| Call | First (cold) | Cached |
-|---|---|---|
-| \`check_contract_safety\` — known hijacked proxy (verdict BLOCK) | ~8.9 s | **0.2 ms** |
-| \`check_contract_safety\` — wrapped native token (verdict SAFE) | ~6.6 s | **0.2 ms** |
-| \`get_shibarium_heartbeat\` | ~0.7 s | **0.2 ms** |
-
-- Cold latency is dominated by the upstream analysis (cold upstream analyses up to ~19.8 s were observed; raise \`MCP_UPSTREAM_TIMEOUT_MS\` if needed).
-- Automated tests: v1.0.2 QA run 109 / 111 PASS, 0 FAIL, 2 SKIP (both live calls skipped because the upstream free tier, 5 analyses/hour/client, was exhausted; not a product defect).
-- The upstream free tier is quota limited; cached results avoid repeat upstream calls.
-
-## Configuration
-
-| Variable | Default | Meaning |
-|---|---|---|
-| \`OBSERVATORY_UPSTREAM\` | public SHIBARIUM OBSERVATORY API | Must be on the built-in allowlist. |
-| \`MCP_UPSTREAM_TIMEOUT_MS\` | \`15000\` | Timeout for analysis calls. |
-| \`MCP_HEARTBEAT_TIMEOUT_MS\` | \`8000\` | Timeout for heartbeat calls. |
-| \`MCP_CACHE_MAX_ENTRIES\` | \`233\` | LRU cap for analysis cache. |
-| \`MCP_CACHE_TTL_MS\` | \`377000\` | Analysis cache TTL. |
-| \`MCP_HEARTBEAT_TTL_MS\` | \`13000\` | Heartbeat cache TTL. |
-| \`MCP_HTTP_PORT\` | \`8791\` | HTTP port (binds \`127.0.0.1\`). |
-| \`MCP_RATE_LIMIT_MAX\` | \`120\` | HTTP requests per IP per 60 s window. |
-| \`OBSERVATORY_API_KEY\` | unset (OFF) | Optional key for a possible future paid upstream tier. Redacted from all outputs. |
-
-\`config.example.json\` in the release kit is a single config file for upstream URLs, RPC endpoints, fallback explorers, cache TTLs, rate limits and module flags. \`node src/module_loader.js env\` converts it into these environment variables, so endpoints can be changed without editing code.
-
-## Architecture
-
-\`\`\`mermaid
-flowchart LR
-  A[AI client<br/>Claude Desktop / Cursor / Windsurf] -- stdio --> M
-  A -- Streamable HTTP --> M
-  subgraph M[SHIBARIUM OBSERVATORY MCP Server v1.0.3]
-    C[MCP core<br/>JSON-RPC, batch rejection] --> S[Service<br/>validation, cache, redaction]
-    S --> U[Upstream adapter<br/>GET only, SSRF allowlist]
-  end
-  U -- HTTPS GET --> O[(SHIBARIUM OBSERVATORY API)]
-  L[module_loader.js<br/>manifest + config + QA gate] -. config flags .-> M
-  L -. modules.txSimulator.enabled .-> T[Tx Simulator<br/>v1.0.2, QA passed, off by default]
-  L -. modules.chainData.enabled .-> D[Chain Data<br/>v1.0.3, QA passed, off by default]
-  T -. read-only JSON-RPC .-> R[(Shibarium RPC + backup)]
-  D -. RPC + explorer fallback .-> R
-\`\`\`
-
-Modules are loosely coupled: each has its own version, update channel and tests, and talks to others only through documented interfaces.
-
-## Upgradeability & versioning policy
-
-- **Semantic Versioning** per module. Patch = fix without interface change; minor = backward-compatible addition; major = breaking interface change (dependents are re-tested and re-reviewed).
-- **Independent channels**: \`stable\` (mcp-server v1.0.3, tx-simulator v1.0.2, chain-data v1.0.3; previous versions passed independent QA with High 0 / Med 0; current versions include security-audit fixes and await delta re-audit), see \`modules.manifest.json\`. Optional modules stay off until their config flag is switched on.
-- **QA gate**: an optional module can be enabled only after independent QA marks it \`qa-passed\` (High 0 / Med 0). The loader refuses to load a module that is not \`qa-passed\`, even if its flag is on.
-- **Config-driven**: upstream URLs, RPC endpoints, fallback explorers, timeouts, cache TTLs and rate limits live in config, so they can be swapped without code changes.
-- **Rollback**: pin the previous version tag (e.g. \`v1.0.1\`) or disable a module flag; modules can be rolled back independently.
-
-Validate the kit:
-
-\`\`\`bash
-npm test          # automated tests
-npm run validate  # schema, manifest, config and privacy checks
-npm run plan      # which modules would load
-\`\`\`
-
-## Security
-
-See [SECURITY.md](SECURITY.md). Summary: read-only GET requests, SSRF allowlist, input validation, batch rejection, bounded rate limiting, and three-stage API key redaction.
-
-## Disclaimer
-
-SHIBARIUM OBSERVATORY provides **Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)**. It is not a formal security audit, not financial or investment advice, and not a guarantee of safety or of any outcome. Chain state can change after an analysis. Always verify independently before signing or approving any transaction. Provided "as is" under the MIT License.
+> These results describe observed behaviour on the listed fixtures at the pinned block. They are not a formal security audit and do not certify absence of risk.
 
 ## License
 
-[MIT](LICENSE)
+MIT — see `LICENSE`.

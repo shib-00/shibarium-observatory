@@ -1,7 +1,7 @@
 {
-  "name": "shibarium-observatory-mcp-server",
-  "version": "1.0.3",
-  "description": "SHIBARIUM OBSERVATORY MCP server: read-only, zero-API-key, zero-dependency pre-flight bytecode triage tools for AI agents (Shibarium & Base).",
+  "name": "@shib-00/shibarium-observatory-mcp",
+  "version": "1.0.4",
+  "description": "SHIBARIUM OBSERVATORY MCP server: read-only, zero-API-key, zero-dependency pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for AI agents on Shibarium & Base.",
   "license": "MIT",
   "private": false,
   "type": "commonjs",
@@ -9,21 +9,41 @@
   "bin": {
     "shibarium-observatory-mcp": "bin/stdio.js"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "test/",
+    "module.json",
+    "manifest.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
   "engines": {
     "node": ">=18.17"
   },
-  "scripts": {
-    "start:stdio": "node bin/stdio.js",
-    "start:http": "node src/http_server.js",
-    "test": "node test/run_tests.js"
-  },
-  "dependencies": {},
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "shibarium",
+    "base",
+    "blockchain",
+    "triage",
+    "transaction-simulator",
+    "approve",
+    "permit2",
+    "read-only"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/shib-00/shibarium-observatory.git"
   },
   "homepage": "https://github.com/shib-00/shibarium-observatory#readme",
-  "bugs": {
-    "url": "https://github.com/shib-00/shibarium-observatory/issues"
-  }
+  "scripts": {
+    "start:stdio": "node bin/stdio.js",
+    "start:http": "node src/http_server.js",
+    "test": "node test/run_tests.js"
+  },
+  "dependencies": {}
 }

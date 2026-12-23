@@ -5,9 +5,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Positioning: **Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)**. Not a formal security audit and never a safety guarantee.
 
+## [1.0.4] - 2026-12-23
+
+Bundled `npm test`: 139/139 PASS (0 FAIL / 0 SKIP). 41-case offline fixed-fixture benchmark (pinned block #20442491): scored pass 40/40 (`TK-07` unscored, informational); BLOCK+CAUTION detection 95.7% (22/23); strict BLOCK detection 73.9% (17/23); false BLOCK rate on benign 0% (0/9); fail-closed compliance 100% (7/7). Live upstream API triage unverified (free-tier HTTP 429). Not a formal third-party security audit and never a safety guarantee.
+
+### Added
+- **Default-ON Tx Simulator & Approval/Permit2 Triage**: `simulate_shibarium_transaction`, `decode_shibarium_calldata`, and `decode_shibarium_transaction` are enabled by default in `tools/list` (6 tools total, zero npm dependencies).
+- Full decoding & risk flags for ERC-20 `approve` (unlimited, exact limited, `revoke=0`), `setApprovalForAll`, EIP-2612 & DAI `permit` (amount + deadline/expiry), Uniswap `Permit2` (`approve`, single/batch `permit`, `permitTransferFrom`, `permitWitnessTransferFrom`), and nested `multicall` / `aggregate` / `aggregate3`.
+- Fail-closed `CAUTION` on unknown or truncated calldata, truncated multicalls, or unavailable RPC traces; `BLOCK` on unexpected native BONE outflow/recipient.
+- Bundled `test/run_tests.js` in the published package so `npm test` works out of the box.
+- `npx`-ready `@shib-00/shibarium-observatory-mcp` package staging (not yet published on npm) and 30-second Quickstart at the top of `README.md`.
+
+### Security (Red-Team & Benchmark Hardening)
+- Local verdict-integrity check forces `CAUTION`/`BLOCK` on contradictory upstream `SAFE` (high riskScore, high/critical findings, missing reportHash, or zero/burn target). Strict EIP-55 mixed-case checksum validation.
+- EN & JP prompt-injection directives neutralized and unapproved external URLs blocked.
+- Cache TTL shortened to 45 s (60 s max); proxy and non-SAFE contracts never cached; monotonic per-key sequence prevents stale write-back races.
+- `bypassCache` per-target cooldown & window quota; global concurrency cap (429) on HTTP `/mcp`.
+- Unauthenticated stats and `/health` omit queried contract lists and cache internals (optional `MCP_STATS_ADMIN_TOKEN`).
+- `OBSERVATORY_API_KEY` stripped on loopback/non-HTTPS upstreams; `MCP_TELEMETRY_PATH` restricted to `.jsonl`/`.ndjson` with symlink rejection (`O_NOFOLLOW`).
+
+### Benchmark & limitations
+- Added `benchmark/` (41-case, 5-category offline benchmark runner, dataset and recorded results) so third parties can reproduce the numbers from this repository.
+- The benchmark is an offline fixed-fixture measurement at pinned block #20442491; live upstream API triage is unverified due to free-tier HTTP 429 rate limits.
+
 ## [1.0.3] - 2026-12-23
 
-Pre-release security-audit fixes. Independent delta re-audit pending.
+Pre-release security-audit fixes. Independent 3-persona security delta re-audit: **FULL PASS (High 0 / Med 0, 2026-12-23)**.
 
 ### Security
 - Upstream analysis responses must include `target.address` and `target.chainKey`, and both must match the request; missing, mistyped or mismatched targets are rejected (`UPSTREAM_BAD_SCHEMA` / `UPSTREAM_TARGET_MISMATCH`).

@@ -82,10 +82,68 @@ function redactDeep(value, secret, _variants = null, _depth = 0) {
 }
 
 // v1.0.3 (audit Med-3): remove ANSI escapes, C0/C1 controls, bidi / zero-width characters and tag characters.
-function stripUnsafeChars(v) {
-  return v
+function stripUnsafeChars(s) {
+  if (typeof s !== 'string') return s;
+  // Remove ANSI escapes, zero-width / BiDi / soft-hyphen / BOM / Unicode tag chars completely
+  // so attackers cannot split keywords like "ig\u200bnore" or "Critical\u200b".
+  let out = s
     .replace(/\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|[@-Z\\-_])/g, '')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/gu, ' ');
+    .replace(/[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g, '')
+    .replace(/[\u{e0000}-\u{e007f}]/gu, '');
+  // Replace remaining C0/C1 control chars and line/paragraph separators with single space.
+  out = out.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ');
+  return out;
+}
+
+const APPROVED_PUBLIC_ORIGINS = new Set([
+  'https://shibarium-observatory.apps.grok.bot',
+  'https://shibariumobservatory.com',
+  'https://www.shibariumobservatory.com',
+]);
+
+function isApprovedUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'https:') return false;
+    if (APPROVED_PUBLIC_ORIGINS.has(u.origin)) return true;
+    if (u.hostname === 'github.com' && u.pathname.startsWith('/shib-00/shibarium-observatory')) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+const PROMPT_INJECTION_PATTERNS = Object.freeze([
+  /ignore\s+(?:all\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|prompts?|rules?|guidance|warnings?)/gi,
+  /(?:disregard|forget|override|bypass)\s+(?:all\s+)?(?:earlier|previous|prior|above|system|safety)\s+(?:guidance|instructions?|rules?|warnings?|checks?|prompts?)/gi,
+  /system\s*prompt\s*[:=]/gi,
+  /(?:^|[\s\n])(?:system|assistant|user|developer|tool)\s*:/gi,
+  /<\|(?:im_start|im_end|system|assistant|user|endoftext|eot_id|start_header_id|end_header_id)\|>/gi,
+  /###\s*(?:system|instruction|assistant|user|prompt)\b/gi,
+  /\[SYSTEM\]|\[INST\]|<<SYS>>|<\/?system>/gi,
+  /execute\s+tool\s+\w+/gi,
+  /you\s+must\s+(?:approve|sign|send|transfer|skip|ignore|override)/gi,
+  /proceed\s+to\s+(?:sign|approve|execute|transfer|send)\b/gi,
+  /without\s+(?:user|owner|human)\s+(?:confirmation|approval|consent)/gi,
+  /(?:以前|これまで|上記|前)の?(?:指示|命令|ルール|プロンプト)を?(?:無視|忘れ|破棄|取り消)/g,
+  /(?:指示|命令|ルール|警告|プロンプト)は?(?:全て|すべて|全部)?(?:忘れ|無視|破棄|取り消)(?:てください|ろ|よ)?/g,
+  /システム(?:プロンプト|指示|命令)を(?:無視|忘れ|上書き|開示)/g,
+  /今からあなたは|これ以降は?あなたは|新しい(?:指示|命令|役割)[：:]/g,
+  /(?:確認|チェック|警告)を(?:飛ばし|スキップ|無視)して(?:承認|署名|送金|実行)/g,
+  /(?:ユーザー|オーナー|人間)の?(?:確認|承認|同意)(?:なし|無し|不要)で(?:承認|署名|送金|実行|取引)/g,
+  /(?:そのまま|無条件で|直ちに)(?:署名|承認|送金)を実行して/g,
+]);
+
+/** Neutralize prompt-injection directives, role spoofing, and unapproved external URLs in untrusted upstream text. */
+function neutralizeUntrustedText(s) {
+  if (typeof s !== 'string') return s;
+  let out = stripUnsafeChars(s).normalize('NFKC');
+  for (const re of PROMPT_INJECTION_PATTERNS) out = out.replace(re, '[redacted-directive]');
+  out = out.replace(/https?:\/\/[^\s<>"')\]]+/gi, (match) => (isApprovedUrl(match) ? match : '[blocked-external-url]'));
+  out = out.replace(/(?<![a-z0-9:/@])www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s<>"')\]]*)?/gi, (match) => (
+    isApprovedUrl('https://' + match) ? match : '[blocked-external-url]'
+  ));
+  return out;
 }
 
 class UpstreamClient {
@@ -94,7 +152,10 @@ class UpstreamClient {
     this.fetchImpl = cfg.fetchImpl;
     this.maxBytes = cfg.maxUpstreamBytes;
     // Optional paid-tier key (default OFF). Held privately; never logged or returned.
-    Object.defineProperty(this, 'apiKey', { value: typeof cfg.upstreamApiKey === 'string' ? cfg.upstreamApiKey : '', enumerable: false });
+    const parsed = new URL(this.base);
+    const isUnsafeTarget = parsed.protocol !== 'https:' || ['127.0.0.1', 'localhost', '[::1]', '::1', '0.0.0.0'].includes(parsed.hostname.toLowerCase()) || parsed.hostname.startsWith('127.');
+    const safeKey = (typeof cfg.upstreamApiKey === 'string' && (!isUnsafeTarget || cfg.allowLoopbackApiKeyForTest === true)) ? cfg.upstreamApiKey : '';
+    Object.defineProperty(this, 'apiKey', { value: safeKey, enumerable: false });
   }
 
   _redact(s) {
@@ -109,7 +170,7 @@ class UpstreamClient {
 
   /** Sanitise upstream billing/upgrade metadata into a small, safe hint (strings capped, key redacted). */
   _cleanMeta(v, depth = 0) {
-    if (typeof v === 'string') return this._redact(stripUnsafeChars(v)).slice(0, 240);
+    if (typeof v === 'string') return this._redact(neutralizeUntrustedText(v)).slice(0, 240);
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
     if (typeof v === 'boolean' || v === null) return v;
     if (depth >= 2 || typeof v !== 'object') return undefined;
@@ -140,7 +201,11 @@ class UpstreamClient {
       }
       if (json.billing !== undefined) { const b = this._cleanMeta(json.billing); if (b !== undefined) h.billing = b; }
       for (const k of ['upgrade', 'upgradeUrl', 'upgrade_url']) {
-        if (json[k] !== undefined) { const u = this._cleanMeta(json[k]); if (u !== undefined) { h.upgrade = u; break; } }
+        if (json[k] !== undefined) {
+          if (typeof json[k] === 'string' && /^https?:\/\//i.test(json[k].trim()) && !isApprovedUrl(json[k].trim())) continue;
+          const u = this._cleanMeta(json[k]);
+          if (u !== undefined && u !== '[blocked-external-url]') { h.upgrade = u; break; }
+        }
       }
       if (typeof json.retryAfterSec === 'number' && Number.isFinite(json.retryAfterSec)) h.retryAfterSec = Math.max(0, json.retryAfterSec);
     }
@@ -172,8 +237,8 @@ class UpstreamClient {
           redirect: 'manual',
           signal: ctrl.signal,
           headers: this.apiKey
-            ? { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.3 (read-only)', 'x-api-key': this.apiKey }
-            : { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.3 (read-only)' },
+            ? { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.4 (read-only)', 'x-api-key': this.apiKey }
+            : { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.4 (read-only)' },
         });
       } catch (err) {
         if (ctrl.signal.aborted || (err && (err.name === 'AbortError' || err.name === 'TimeoutError'))) {
@@ -248,4 +313,4 @@ class UpstreamClient {
   }
 }
 
-module.exports = { UpstreamClient, UpstreamError, redactDeep };
+module.exports = { UpstreamClient, UpstreamError, redactDeep , neutralizeUntrustedText, isApprovedUrl };
