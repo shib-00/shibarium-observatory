@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Positioning: **Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)**. Not a formal security audit and never a safety guarantee.
 
+## [1.0.5] - 2026-12-23
+
+Packaging / metadata release for npm and Official MCP Registry readiness. No change to the v1.0.4 decision logic, tools, or read-only behaviour. Bundled `npm test` re-run on v1.0.5: 139/139 PASS (0 FAIL / 0 SKIP). 41-case offline fixed-fixture benchmark (pinned block #20442491) re-run: scored pass 40/40 (`TK-07` unscored, informational); BLOCK+CAUTION detection 95.7% (22/23); strict BLOCK detection 73.9% (17/23); false BLOCK rate on benign 0% (0/9); `RESULT_SHA256` unchanged `86e888325622c9f369035456d4ae4f22e1980cb37a437ac509eb62caeac03cb0`. Live upstream API triage unverified (free-tier HTTP 429). Not a formal third-party security audit and never a safety guarantee.
+
+### Added
+- `package.json`: `mcpName` = `io.github.shib-00/shibarium-observatory` (Official MCP Registry npm ownership check) and `publishConfig.access` = `public`.
+- `server.json` (schema `2025-12-11`): npm package entry `registryType: "npm"`, `identifier: "@shib-00/shibarium-observatory-mcp"`, `version: "1.0.5"`, `runtimeHint: "npx"`, `transport: { "type": "stdio" }`.
+
+### Changed
+- Version strings aligned to 1.0.5: `package.json`, `manifest.json`, `module.json`, `modules.manifest.json`, `server.json`, `src/config.js` (`MODULE_VERSION`, reported in `serverInfo` and `observatory://llms.txt`), upstream `user-agent`, and the stdio startup log (previously still said `1.0.3`). Bundled `tx-simulator` stays at 1.0.3.
+- `server.json`: `.mcpb` package entries now point to the v1.0.5 release asset `shibarium-observatory-mcp-server-1.0.5.mcpb` with its SHA-256; `_meta` release status reconciled (prepared for npm publish and MCP Registry listing; neither executed yet).
+- `benchmark/run_benchmark.mjs`: default `--sut` now resolves to the repository root instead of a path outside the repository (benchmark results and `RESULT_SHA256` unchanged; `cases.v1.json` untouched).
+- The SHA-256 of the deterministic v1.0.5 `.mcpb` (`shibarium-observatory-mcp-server-1.0.5.mcpb`) is recorded in `server.json` (`fileSha256`) and in the Release v1.0.5 `SHA256SUMS.txt`. It is not repeated here because this file is packed inside the `.mcpb` itself.
+
 ## [1.0.4] - 2026-12-23
 
 Bundled `npm test`: 139/139 PASS (0 FAIL / 0 SKIP). 41-case offline fixed-fixture benchmark (pinned block #20442491): scored pass 40/40 (`TK-07` unscored, informational); BLOCK+CAUTION detection 95.7% (22/23); strict BLOCK detection 73.9% (17/23); false BLOCK rate on benign 0% (0/9); fail-closed compliance 100% (7/7). Live upstream API triage unverified (free-tier HTTP 429). Not a formal third-party security audit and never a safety guarantee.

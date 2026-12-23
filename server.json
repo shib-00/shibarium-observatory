@@ -3,7 +3,7 @@
   "name": "io.github.shib-00/shibarium-observatory",
   "title": "SHIBARIUM OBSERVATORY MCP Server",
   "description": "Read-only bytecode triage & tx/approval simulator for Shibarium and Base (AI agents).",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "repository": {
     "url": "https://github.com/shib-00/shibarium-observatory",
     "source": "github"
@@ -11,9 +11,10 @@
   "websiteUrl": "https://github.com/shib-00/shibarium-observatory#readme",
   "packages": [
     {
-      "registryType": "mcpb",
-      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.4/shibarium-observatory-mcp-server-1.0.4.mcpb",
-      "fileSha256": "c33269b42653ee99ddad42192e9bd251f18e6371194283fa06bd3960bdc33c76",
+      "registryType": "npm",
+      "identifier": "@shib-00/shibarium-observatory-mcp",
+      "version": "1.0.5",
+      "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
       },
@@ -33,8 +34,29 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.4/shibarium-observatory-mcp-server-1.0.4.mcpb",
-      "fileSha256": "c33269b42653ee99ddad42192e9bd251f18e6371194283fa06bd3960bdc33c76",
+      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.5/shibarium-observatory-mcp-server-1.0.5.mcpb",
+      "fileSha256": "ff79931861c1018b876ba349e128e6e271caca1240ca38d2989fa579702388c6",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "OBSERVATORY_UPSTREAM",
+          "description": "Optional SHIBARIUM OBSERVATORY API origin. Must be on the built-in allowlist.",
+          "isRequired": false
+        },
+        {
+          "name": "OBSERVATORY_API_KEY",
+          "description": "Optional key for a future paid upstream tier. Leave unset for the free tier (default OFF).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.5/shibarium-observatory-mcp-server-1.0.5.mcpb",
+      "fileSha256": "ff79931861c1018b876ba349e128e6e271caca1240ca38d2989fa579702388c6",
       "transport": {
         "type": "streamable-http",
         "url": "http://127.0.0.1:8791/mcp"
@@ -58,7 +80,7 @@
     "io.modelcontextprotocol.registry/publisher-provided": {
       "brand": "SHIBARIUM OBSERVATORY",
       "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation",
-      "module": "shibarium-observatory.mcp-server@1.0.4",
+      "module": "shibarium-observatory.mcp-server@1.0.5",
       "readOnly": true,
       "requiresApiKey": false,
       "liveBilling": false,
@@ -66,7 +88,7 @@
         "stdio",
         "streamable-http (local, POST /mcp on 127.0.0.1:8791)"
       ],
-      "releaseStatus": "github-release-v1.0.4; npm-publish-and-registry-listing-not-yet-approved"
+      "releaseStatus": "v1.0.5-prepared-locally; npm-publish-and-registry-listing-not-yet-executed"
     }
   }
 }

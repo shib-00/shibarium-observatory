@@ -47,7 +47,7 @@ Expected: `RESULT_SHA256 (per-case results, timing excluded) 86e888325622c9f3690
 
 ## Files
 
-- `run_benchmark.mjs` — runner (use `--sut=..` from this directory; the default path points outside this repository layout)
+- `run_benchmark.mjs` — runner (defaults to the repository root `..`; `--sut=..` also works)
 - `build_cases.mjs` — dataset builder
 - `cases.v1.json` — 41-case dataset
 - `benchmark_results.offline.json` — recorded offline results

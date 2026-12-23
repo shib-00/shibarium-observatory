@@ -1,7 +1,7 @@
 {
   "id": "shibarium-observatory.mcp-server",
   "name": "SHIBARIUM OBSERVATORY MCP Server",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "schemaVersion": "1.0",
   "status": "local_prototype_not_deployed",
   "brand": "SHIBARIUM OBSERVATORY",

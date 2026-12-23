@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * SHIBARIUM OBSERVATORY — MCP server configuration (shibarium-observatory.mcp-server@1.0.4)
+ * SHIBARIUM OBSERVATORY — MCP server configuration (shibarium-observatory.mcp-server@1.0.5)
  *
  * Zero dependencies. Every network destination is fixed by an allowlist: tool inputs can
  * never choose a URL, host, or path (SSRF-safe by construction).
  */
 
 const MODULE_ID = 'shibarium-observatory.mcp-server';
-const MODULE_VERSION = '1.0.4';
+const MODULE_VERSION = '1.0.5';
 const BRAND = 'SHIBARIUM OBSERVATORY';
 const POSITIONING = 'pre_flight_bytecode_triage_not_formal_audit';
 

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Automated test suite for shibarium-observatory.mcp-server@1.0.4
+ * Automated test suite for shibarium-observatory.mcp-server@1.0.5
  * - In-process protocol/unit tests against a local mock upstream
  * - Real stdio subprocess E2E
  * - Real HTTP E2E
@@ -889,7 +889,7 @@ async function main() {
     eq(e.hint.guidance, 'Paid tier required.'); eq(e.hint.upgrade, 'https://shibarium-observatory.apps.grok.bot/upgrade');
     eq(hb.error.code, 'UPSTREAM_PAYMENT_REQUIRED'); eq(hb.error.hint.paymentRequired, true);
     const mod = JSON.parse(fs.readFileSync(path.join(ROOT, 'module.json'), 'utf8'));
-    eq(mod.billing.enabled, false); eq(mod.billing.liveBilling, false); eq(mod.version, '1.0.4');
+    eq(mod.billing.enabled, false); eq(mod.billing.liveBilling, false); eq(mod.version, '1.0.5');
   });
   await test('Med-4: success response carrying billing/upgrade metadata -> accessHint; plain success has none', async () => {
     mock.state.mode = 'ok_billing';
@@ -1511,7 +1511,7 @@ async function main() {
   const skipped = results.filter((r) => r.skipped).length;
   const failed = results.filter((r) => !r.pass && !r.skipped).length;
   const out = {
-    module: 'shibarium-observatory.mcp-server@1.0.4',
+    module: 'shibarium-observatory.mcp-server@1.0.5',
     startedAt, finishedAt: new Date().toISOString(),
     node: process.version,
     total: results.length, passed, failed, skipped,

@@ -2,7 +2,7 @@
   "manifestVersion": "1.0",
   "brand": "SHIBARIUM OBSERVATORY",
   "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)",
-  "releaseKitVersion": "1.0.4",
+  "releaseKitVersion": "1.0.5",
   "interfaceContractVersion": "1.0.0",
   "liveBilling": false,
   "versioningPolicy": {
@@ -23,7 +23,7 @@
     {
       "id": "shibarium-observatory.mcp-server",
       "name": "SHIBARIUM OBSERVATORY MCP Server",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "channel": "stable",
       "qaStatus": "qa-passed",
       "qaSummary": {

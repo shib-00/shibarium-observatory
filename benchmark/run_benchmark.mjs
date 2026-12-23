@@ -23,7 +23,7 @@ const LOW_RISK = new Set(['SAFE', 'NO_HIGH_RISK_SIGNALS']);
 const BT = String.fromCharCode(96);
 
 function parseArgs(argv) {
-  const o = { mode: 'offline', sut: path.resolve(HERE, '..', '..', 'mcp-server'), outDir: HERE, write: true };
+  const o = { mode: 'offline', sut: path.resolve(HERE, '..'), outDir: HERE, write: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--mode=')) o.mode = a.slice(7);

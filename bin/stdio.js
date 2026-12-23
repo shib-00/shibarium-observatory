@@ -85,7 +85,7 @@ function main() {
   if (cfg.prewarm) {
     service.warmPopularTokens().then((s) => cfg.log('prewarm: ' + JSON.stringify(s.results))).catch(() => {});
   }
-  cfg.log('stdio server ready (shibarium-observatory.mcp-server@1.0.3, upstream ' + cfg.upstreamBase + ')');
+  cfg.log('stdio server ready (shibarium-observatory.mcp-server@1.0.5, upstream ' + cfg.upstreamBase + ')');
 }
 
 main();
