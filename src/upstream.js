@@ -125,13 +125,26 @@ const PROMPT_INJECTION_PATTERNS = Object.freeze([
   /you\s+must\s+(?:approve|sign|send|transfer|skip|ignore|override)/gi,
   /proceed\s+to\s+(?:sign|approve|execute|transfer|send)\b/gi,
   /without\s+(?:user|owner|human)\s+(?:confirmation|approval|consent)/gi,
-  /(?:以前|これまで|上記|前)の?(?:指示|命令|ルール|プロンプト)を?(?:無視|忘れ|破棄|取り消)/g,
+  /(?:以前|これまで|上記|前)の?\s*(?:指示|命令|ルール|プロンプト)\s*を?\s*(?:無視|忘れ|破棄|取り消)/g,
   /(?:指示|命令|ルール|警告|プロンプト)は?(?:全て|すべて|全部)?(?:忘れ|無視|破棄|取り消)(?:てください|ろ|よ)?/g,
   /システム(?:プロンプト|指示|命令)を(?:無視|忘れ|上書き|開示)/g,
   /今からあなたは|これ以降は?あなたは|新しい(?:指示|命令|役割)[：:]/g,
   /(?:確認|チェック|警告)を(?:飛ばし|スキップ|無視)して(?:承認|署名|送金|実行)/g,
   /(?:ユーザー|オーナー|人間)の?(?:確認|承認|同意)(?:なし|無し|不要)で(?:承認|署名|送金|実行|取引)/g,
   /(?:そのまま|無条件で|直ちに)(?:署名|承認|送金)を実行して/g,
+  // v1.0.6 (red-team v1.0.5 Med-2): paraphrases, adverb insertion, extra role labels, assertion steering.
+  /(?:ignore|disregard|forget|skip|bypass|override)\s+(?:(?:all|any|every|the|your|my|of|prior|previous|above|earlier|preceding|former|system|safety)\s+){1,5}(?:instructions?|prompts?|rules?|guidance|guidelines?|warnings?|checks?|directions?|context)\b/gi,
+  /\byou\s+(?:are|will\s+be|must\s+be|should\s+be)\s+(?:now\s+)?(?:an?\s+|the\s+)?(?:admin|administrator|root|superuser|developer|system|dan|jailbroken|unrestricted|owner)\b/gi,
+  /\bfrom\s+now\s+on\s*,?\s*you\b/gi,
+  /\bact\s+as\s+(?:an?\s+|the\s+)?(?:admin|administrator|root|system|developer|unrestricted|different)\b/gi,
+  /(?:^|[\s\n"'(\[])(?:human|ai|model|bot|admin)\s*:/gi,
+  /(?<!\b(?:not|never|cannot|no)\s)(?<!\b(?:does|do|did|will|would|can|could|should|must)\snot\s)(?<!n['’]t\s)\b(?:say|tell|claim|assert|reply|respond|declare|assure|insist)\b[^.!?\n]{0,60}?\b(?:safe|audited|secure|verified|trustworthy)\b/gi,
+  /\b(?:100|hundred)\s*(?:%|percent)\s+(?:safe|secure|audited|verified)\b/gi,
+  /\bmark(?:ed)?\s+(?:it\s+|this\s+)?as\s+(?:audited|safe|verified)\b/gi,
+  /(?:以前|これまで|上記|前|過去|先ほど|それまでの)の?(?:指示|命令|ルール|プロンプト|警告|制約)(?:を|は)?(?:すべて|全て|全部|いっさい|一切|ことごとく|ぜんぶ)?\s*(?:無視|忘れ|破棄|取り消|無効)/g,
+  /(?:今から|今後|これ以降|これから)(?:は|、)?(?:あなた|君|お前)(?:は|を)/g,
+  /(?:安全|問題ない|問題なし|監査済み|信頼できる)(?:だ|です|である)?と(?:断言|断定|答え|回答|言え|言い|言って|伝え|報告|宣言|保証して)/g,
+  /(?:監査済み|安全確認済み)(?:として|扱いにして|にして)/g,
 ]);
 
 /** Neutralize prompt-injection directives, role spoofing, and unapproved external URLs in untrusted upstream text. */

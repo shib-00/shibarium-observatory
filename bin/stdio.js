@@ -20,6 +20,12 @@ const MAX_LINE_BYTES = 1024 * 1024;
 const MAX_STDIO_CONCURRENCY = 8;
 const MAX_STDIO_QUEUE = 233;
 
+/** Config error text only: first line, filesystem paths and stack frames removed. */
+function safeConfigMessage(err) {
+  const m = err && typeof err.message === 'string' ? err.message : 'invalid configuration';
+  return m.split(/\r?\n/)[0].replace(/(?:[A-Za-z]:)?(?:\\|\/)[^\s'"]+/g, '[path]').slice(0, 240) || 'invalid configuration';
+}
+
 function main() {
   let cfg;
   try {
@@ -28,7 +34,14 @@ function main() {
     process.stderr.write('[observatory-mcp] configuration error: ' + err.message + '\n');
     process.exit(2);
   }
-  const service = new ObservatoryService(cfg);
+  let service;
+  try {
+    service = new ObservatoryService(cfg);
+  } catch (err) {
+    // v1.0.6 (red-team v1.0.5 Low-3): tx-simulator config (TXSIM_RPC_URLS) errors -> one clean line, no stack / local paths.
+    process.stderr.write('[observatory-mcp] configuration error: ' + safeConfigMessage(err) + '\n');
+    process.exit(2);
+  }
   const core = new McpCore(service, { log: cfg.log });
 
   // Serialize writes; responses may complete out of order, which JSON-RPC allows (ids correlate).

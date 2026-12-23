@@ -56,6 +56,11 @@ function parseQuantity(v, field, { max = MAX_UINT256 } = {}) {
 
 function toHexQuantity(n) { return '0x' + n.toString(16); }
 
+/** True when `data` (lower-cased 0x-hex) is exactly 32 bytes: not ABI-encoded calldata, same shape as a private key. */
+function isPrivateKeyShapedCalldata(data) {
+  return typeof data === 'string' && /^0x[0-9a-f]{64}$/.test(data);
+}
+
 function validateSimulateInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new SimulatorError('INVALID_INPUT', 'input must be a JSON object');
   const allowed = new Set(['from', 'to', 'data', 'input', 'value', 'gas', 'blockTag', 'blockNumber']);
@@ -76,6 +81,11 @@ function validateSimulateInput(input) {
   const dataBytes = (data.length - 2) / 2;
   if (dataBytes > LIMITS.maxCalldataBytes) throw new SimulatorError('DATA_TOO_LARGE', 'data exceeds ' + LIMITS.maxCalldataBytes + ' bytes', 413);
   data = data.toLowerCase();
+  if (isPrivateKeyShapedCalldata(data)) {
+    // v1.0.6 (red-team v1.0.5 Low-1): a bare 32-byte word has no 4-byte selector, so it cannot be
+    // ABI-encoded function calldata; it is the shape of a private key. Reject without echoing it.
+    throw new SimulatorError('POSSIBLE_SECRET_PASTED', 'data is a bare 32-byte value with no 4-byte function selector, which is the shape of a private key; it was rejected and is not echoed. Never paste private keys, seed phrases or passwords into any tool input.');
+  }
 
   const value = parseQuantity(input.value, 'value') ?? 0n;
   const gas = parseQuantity(input.gas, 'gas', { max: (1n << 64n) - 1n });
@@ -964,4 +974,4 @@ class TxSimulatorService {
   }
 }
 
-module.exports = { TxSimulatorService, SimulatorError, validateSimulateInput, validateTxHash, assessRisk, buildSummaries, stableStringify };
+module.exports = { TxSimulatorService, SimulatorError, validateSimulateInput, validateTxHash, isPrivateKeyShapedCalldata, assessRisk, buildSummaries, stableStringify };

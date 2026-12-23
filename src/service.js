@@ -182,6 +182,28 @@ const KNOWN_SEVERITIES = new Set(['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
 const BLOCK_ACTION_RE = /\b(?:ABORT|ABORT_TX|BLOCK|REJECT|DO_NOT_SIGN|DONT_SIGN|STOP|DENY|REFUSE|FORBID|REVOKE_IMMEDIATELY|AVOID)\b/i;
 const CAUTION_ACTION_RE = /\b(?:CAUTION|WARN|WARNING|MANUAL_REVIEW|VERIFY_FIRST|CANCEL|HOLD|PAUSE|INVESTIGATE|REVIEW_CAREFULLY)\b/i;
 
+// v1.0.6 (red-team v1.0.5 Med-1): hyphen / dash / whitespace / punctuation separated directives are folded to "_".
+const ACTION_SEPARATOR_RE = /[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\-\u2010-\u2015\u2212\u2043\u2e3a\u2e3b\uff0d_./,:;|+]+/g;
+// Zero-width / invisible chars may be used as word separators ("do\u200bnot\u200bsign").
+const ACTION_INVISIBLE_RE = /[\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/gu;
+function normalizeActionSeparators(v, invisibleAsSeparator = false) {
+  if (typeof v !== 'string') return '';
+  // Control chars (incl. CR/LF/TAB) act as separators here instead of being deleted.
+  let pre = v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+  if (invisibleAsSeparator) pre = pre.replace(ACTION_INVISIBLE_RE, ' ');
+  const t = normalizeToken(pre).replace(/['\u2018\u2019\u02bc`]/g, '');
+  if (!t) return '';
+  return t.replace(ACTION_SEPARATOR_RE, '_').replace(/^_+|_+$/g, '');
+}
+// Japanese directives have no word boundaries; strip spaces and match substrings.
+const BLOCK_ACTION_JA_RE = /(?:署名|サイン|承認|許可|実行|送信|送金)(?:を|は|に)?(?:絶対に|決して|けっして)?(?:しない|せず|するな|してはいけない|してはならない|しないで|避け|控え|やめ)|(?:取引|処理|操作|実行|署名|送金)(?:を|は)?(?:中止|停止|中断|取りやめ|とりやめ|キャンセル)|中止して|中止してください|拒否して|拒否してください|(?:取引|処理|操作|実行|署名|送金)(?:を|は)?拒否/;
+const CAUTION_ACTION_JA_RE = /注意|慎重|確認して|要確認|再確認|精査/;
+function normalizeJapaneseAction(v) {
+  const t = normalizeToken(v);
+  if (!t) return '';
+  return t.replace(/[\s\u00a0\u3000]+/g, '');
+}
+
 function normalizeToken(v) {
   if (typeof v !== 'string') return '';
   return v
@@ -343,9 +365,21 @@ function mapAnalysis(json, { chain, address }) {
       else if (!KNOWN_SEVERITIES.has(sev)) hasUnknownSeverity = true;
     }
   }
-  const normAction = normalizeToken(typeof verdictObj.recommendedAction === 'string' ? verdictObj.recommendedAction : '');
-  const actionSuggestsBlock = normAction.length > 0 && BLOCK_ACTION_RE.test(normAction);
-  const actionSuggestsCaution = !actionSuggestsBlock && normAction.length > 0 && CAUTION_ACTION_RE.test(normAction);
+  const rawAction = typeof verdictObj.recommendedAction === 'string' ? verdictObj.recommendedAction : '';
+  const normAction = normalizeToken(rawAction);
+  // v1.0.6 (red-team v1.0.5 Med-1): also match separator-normalized (do-not-sign / DO NOT SIGN) and Japanese directives.
+  const sepAction = normalizeActionSeparators(rawAction);
+  const sepAction2 = normalizeActionSeparators(rawAction, true);
+  const jaAction = normalizeJapaneseAction(rawAction);
+  const actionSuggestsBlock = (normAction.length > 0 && BLOCK_ACTION_RE.test(normAction))
+    || (sepAction.length > 0 && BLOCK_ACTION_RE.test(sepAction))
+    || (sepAction2.length > 0 && BLOCK_ACTION_RE.test(sepAction2))
+    || (jaAction.length > 0 && BLOCK_ACTION_JA_RE.test(jaAction));
+  const actionSuggestsCaution = !actionSuggestsBlock && (
+    (normAction.length > 0 && CAUTION_ACTION_RE.test(normAction))
+    || (sepAction.length > 0 && CAUTION_ACTION_RE.test(sepAction))
+    || (sepAction2.length > 0 && CAUTION_ACTION_RE.test(sepAction2))
+    || (jaAction.length > 0 && CAUTION_ACTION_JA_RE.test(jaAction)));
   const VERDICT_RANK = { SAFE: 0, CAUTION: 1, BLOCK: 2 };
   const integrityIssues = [];
   let minVerdict = 'SAFE';
