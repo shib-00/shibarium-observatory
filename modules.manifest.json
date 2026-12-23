@@ -1,0 +1,203 @@
+{
+  "manifestVersion": "1.0",
+  "brand": "SHIBARIUM OBSERVATORY",
+  "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)",
+  "releaseKitVersion": "1.0.3",
+  "interfaceContractVersion": "1.0.0",
+  "liveBilling": false,
+  "versioningPolicy": {
+    "scheme": "semver",
+    "channels": [
+      "stable",
+      "candidate",
+      "next"
+    ],
+    "rules": [
+      "Each module has its own version and its own update channel; upgrading one module never requires editing another module's source.",
+      "A module may be enabled only when its qaStatus is qa-passed.",
+      "Modules communicate only through documented interfaces (HTTP API contract, read-only JSON-RPC allowlist, MCP tool descriptors). No cross-module source imports.",
+      "Patch = fix without interface change; minor = backward-compatible addition; major = breaking interface change (requires interfaceContractVersion bump and re-QA of dependents)."
+    ]
+  },
+  "modules": [
+    {
+      "id": "shibarium-observatory.mcp-server",
+      "name": "SHIBARIUM OBSERVATORY MCP Server",
+      "version": "1.0.3",
+      "channel": "stable",
+      "qaStatus": "qa-passed",
+      "qaSummary": {
+        "high": 0,
+        "med": 0,
+        "verdict": "previous v1.0.2 full pass (independent QA); v1.0.3 applies pre-release security-audit fixes (Med-2, Med-3, Low-8); delta re-audit pending"
+      },
+      "enabled": true,
+      "enableFlag": null,
+      "required": true,
+      "sourceDir": "../mcp-server",
+      "interfaceContractVersion": "1.0.0",
+      "runtime": "node >=18.17, zero npm dependencies",
+      "readOnly": true,
+      "requiresApiKey": false,
+      "entrypoints": {
+        "stdio": "bin/stdio.js",
+        "streamableHttp": "src/http_server.js"
+      },
+      "transports": [
+        "stdio",
+        "streamable-http"
+      ],
+      "provides": {
+        "mcpTools": [
+          "check_contract_safety",
+          "get_shibarium_heartbeat",
+          "get_observatory_usage_stats"
+        ],
+        "mcpResources": [
+          "observatory://llms.txt",
+          "observatory://popular-tokens"
+        ]
+      },
+      "dependsOn": [],
+      "upstreamContract": {
+        "kind": "http-api",
+        "configKey": "upstreams.observatoryApi",
+        "compatibleVersions": [
+          "1.2.x"
+        ],
+        "methods": [
+          "GET"
+        ]
+      },
+      "configSection": "modules.mcpServer",
+      "selfTest": "npm test",
+      "status": "qa-passed"
+    },
+    {
+      "id": "shibarium-observatory.tx-simulator",
+      "name": "SHIBARIUM OBSERVATORY Pre-Signing Transaction Simulator & Auto-Decoder",
+      "version": "1.0.2",
+      "channel": "stable",
+      "qaStatus": "qa-passed",
+      "qaSummary": {
+        "high": 0,
+        "med": 0,
+        "verdict": "previous v1.0.1 full pass (independent QA); v1.0.2 applies pre-release security-audit fixes (Med-1, Low-1, Low-2, Low-3, Low-4); delta re-audit pending"
+      },
+      "enabled": false,
+      "enableFlag": "modules.txSimulator.enabled",
+      "enableCondition": "QA passed (High 0 / Med 0). Kept off by default; switch modules.txSimulator.enabled to true to load it (config-only, no code change).",
+      "required": false,
+      "sourceDir": "../tx-simulator",
+      "interfaceContractVersion": "1.0.0",
+      "runtime": "node >=18.17, zero npm dependencies",
+      "readOnly": true,
+      "requiresApiKey": false,
+      "entrypoints": {
+        "library": "src/index.js",
+        "http": "src/http_server.js",
+        "mcpToolDescriptors": "src/mcp_tools.js"
+      },
+      "transports": [
+        "library",
+        "http"
+      ],
+      "provides": {
+        "mcpTools": [
+          "simulate_shibarium_transaction",
+          "decode_shibarium_transaction"
+        ],
+        "library": [
+          "simulateTransaction",
+          "decodePastTransaction"
+        ]
+      },
+      "dependsOn": [],
+      "upstreamContract": {
+        "kind": "json-rpc-read-only",
+        "configKey": "upstreams.shibariumRpc",
+        "chainId": 109,
+        "methods": [
+          "debug_traceCall",
+          "debug_traceTransaction",
+          "eth_estimateGas",
+          "eth_getTransactionByHash",
+          "eth_getTransactionReceipt",
+          "eth_blockNumber",
+          "eth_chainId"
+        ]
+      },
+      "configSection": "modules.txSimulator",
+      "selfTest": "npm test",
+      "status": "qa-passed"
+    },
+    {
+      "id": "shibarium-observatory.chain-data",
+      "name": "SHIBARIUM OBSERVATORY Resilient Balance & Activity Data",
+      "version": "1.0.3",
+      "channel": "stable",
+      "qaStatus": "qa-passed",
+      "qaSummary": {
+        "high": 0,
+        "med": 0,
+        "verdict": "previous v1.0.2 full pass (independent QA); v1.0.3 applies pre-release security-audit fix (Low-5); delta re-audit pending"
+      },
+      "enabled": false,
+      "enableFlag": "modules.chainData.enabled",
+      "enableCondition": "QA passed (High 0 / Med 0). Kept off by default; switch modules.chainData.enabled to true to load it (config-only, no code change).",
+      "required": false,
+      "sourceDir": "../chain-data",
+      "interfaceContractVersion": "1.0.0",
+      "runtime": "node >=18.17, zero npm dependencies",
+      "readOnly": true,
+      "requiresApiKey": false,
+      "entrypoints": {
+        "library": "src/index.js",
+        "http": "src/http_server.js",
+        "mcpToolDescriptors": "src/mcp_tools.js"
+      },
+      "transports": [
+        "library",
+        "http"
+      ],
+      "provides": {
+        "mcpTools": [
+          "get_shibarium_balances",
+          "get_shibarium_recent_activity",
+          "get_shibarium_data_health"
+        ],
+        "library": [
+          "getNativeAndTokenBalances",
+          "getRecentAddressActivity",
+          "getChainDataHealth"
+        ],
+        "hotSwap": [
+          "registerAdapter",
+          "removeAdapter",
+          "updateEndpoints",
+          "reloadProfiles"
+        ]
+      },
+      "dependsOn": [],
+      "upstreamContract": {
+        "kind": "json-rpc-read-only-with-explorer-fallback",
+        "configKey": "upstreams.shibariumRpc",
+        "fallbackConfigKey": "upstreams.fallbackExplorers",
+        "chainId": 109,
+        "methods": [
+          "GET",
+          "read-only JSON-RPC"
+        ]
+      },
+      "configSection": "modules.chainData",
+      "selfTest": "npm test",
+      "status": "qa-passed"
+    }
+  ],
+  "publisher": {
+    "githubOwner": "shib-00",
+    "repository": "https://github.com/shib-00/shibarium-observatory",
+    "registryNamespace": "io.github.shib-00",
+    "plannedCustomDomain": "shibariumobservatory.com (planned; not live, not referenced by any endpoint)"
+  }
+}

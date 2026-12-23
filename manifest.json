@@ -1,0 +1,55 @@
+{
+  "manifest_version": "0.3",
+  "name": "shibarium-observatory",
+  "display_name": "SHIBARIUM OBSERVATORY MCP Server",
+  "version": "1.0.3",
+  "description": "Read-only pre-flight bytecode triage for Shibarium and Base contracts, for AI agents.",
+  "long_description": "SHIBARIUM OBSERVATORY provides Pre-flight Bytecode Triage & Read-Only Simulation for AI agents. It checks contract bytecode before signing or approving, and reports Shibarium network status. It is not a formal security audit and never a guarantee of safety. No wallet, private keys, signing or transactions.",
+  "author": {
+    "name": "SHIBARIUM OBSERVATORY",
+    "url": "https://github.com/shib-00"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shib-00/shibarium-observatory.git"
+  },
+  "homepage": "https://github.com/shib-00/shibarium-observatory#readme",
+  "license": "MIT",
+  "keywords": ["shibarium", "base", "security", "read-only", "pre-flight", "triage"],
+  "server": {
+    "type": "node",
+    "entry_point": "bin/stdio.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/bin/stdio.js"],
+      "env": {
+        "OBSERVATORY_UPSTREAM": "${user_config.upstream}",
+        "OBSERVATORY_API_KEY": "${user_config.api_key}"
+      }
+    }
+  },
+  "user_config": {
+    "upstream": {
+      "type": "string",
+      "title": "Upstream API origin (optional)",
+      "description": "Optional SHIBARIUM OBSERVATORY API origin. Must be on the built-in allowlist. Leave empty for the default.",
+      "required": false
+    },
+    "api_key": {
+      "type": "string",
+      "title": "API key (optional, default OFF)",
+      "description": "Optional key for a possible future paid upstream tier. Leave empty for the free tier.",
+      "sensitive": true,
+      "required": false
+    }
+  },
+  "tools": [
+    { "name": "check_contract_safety", "description": "Read-only pre-flight bytecode triage of a contract on Shibarium or Base (SAFE / CAUTION / BLOCK with evidence and reportHash)." },
+    { "name": "get_shibarium_heartbeat", "description": "Read-only Shibarium network status: block number, block interval, RPC latency and explorer liveness." },
+    { "name": "get_observatory_usage_stats", "description": "Privacy-safe aggregate usage counters for this server (no IP addresses or identifiers)." }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=18.17.0" }
+  }
+}

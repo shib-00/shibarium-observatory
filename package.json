@@ -1,0 +1,29 @@
+{
+  "name": "shibarium-observatory-mcp-server",
+  "version": "1.0.3",
+  "description": "SHIBARIUM OBSERVATORY MCP server: read-only, zero-API-key, zero-dependency pre-flight bytecode triage tools for AI agents (Shibarium & Base).",
+  "license": "MIT",
+  "private": false,
+  "type": "commonjs",
+  "main": "src/mcp_core.js",
+  "bin": {
+    "shibarium-observatory-mcp": "bin/stdio.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start:stdio": "node bin/stdio.js",
+    "start:http": "node src/http_server.js",
+    "test": "node test/run_tests.js"
+  },
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shib-00/shibarium-observatory.git"
+  },
+  "homepage": "https://github.com/shib-00/shibarium-observatory#readme",
+  "bugs": {
+    "url": "https://github.com/shib-00/shibarium-observatory/issues"
+  }
+}

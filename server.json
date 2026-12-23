@@ -1,0 +1,72 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.shib-00/shibarium-observatory",
+  "title": "SHIBARIUM OBSERVATORY MCP Server",
+  "description": "Read-only pre-flight bytecode triage for Shibarium and Base contracts, for AI agents.",
+  "version": "1.0.3",
+  "repository": {
+    "url": "https://github.com/shib-00/shibarium-observatory",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/shib-00/shibarium-observatory#readme",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.3/shibarium-observatory-mcp-server-1.0.3.mcpb",
+      "fileSha256": "ef484f69043d2eda4b046f454e35061c13e1a113e759cf12186e9f3aa1b93995",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "OBSERVATORY_UPSTREAM",
+          "description": "Optional SHIBARIUM OBSERVATORY API origin. Must be on the built-in allowlist.",
+          "isRequired": false
+        },
+        {
+          "name": "OBSERVATORY_API_KEY",
+          "description": "Optional key for a future paid upstream tier. Leave unset for the free tier (default OFF).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.3/shibarium-observatory-mcp-server-1.0.3.mcpb",
+      "fileSha256": "ef484f69043d2eda4b046f454e35061c13e1a113e759cf12186e9f3aa1b93995",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://127.0.0.1:8791/mcp"
+      },
+      "environmentVariables": [
+        {
+          "name": "OBSERVATORY_UPSTREAM",
+          "description": "Optional SHIBARIUM OBSERVATORY API origin. Must be on the built-in allowlist.",
+          "isRequired": false
+        },
+        {
+          "name": "OBSERVATORY_API_KEY",
+          "description": "Optional key for a future paid upstream tier. Leave unset for the free tier (default OFF).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "brand": "SHIBARIUM OBSERVATORY",
+      "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation",
+      "module": "shibarium-observatory.mcp-server@1.0.3",
+      "readOnly": true,
+      "requiresApiKey": false,
+      "liveBilling": false,
+      "transports": [
+        "stdio",
+        "streamable-http (local, POST /mcp on 127.0.0.1:8791)"
+      ],
+      "releaseStatus": "local-ready-pending-owner-final-approval"
+    }
+  }
+}

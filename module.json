@@ -1,0 +1,142 @@
+{
+  "id": "shibarium-observatory.mcp-server",
+  "name": "SHIBARIUM OBSERVATORY MCP Server",
+  "version": "1.0.3",
+  "schemaVersion": "1.0",
+  "status": "local_prototype_not_deployed",
+  "brand": "SHIBARIUM OBSERVATORY",
+  "positioning": "pre_flight_bytecode_triage_not_formal_audit",
+  "readOnly": true,
+  "requiresApiKey": false,
+  "handlesPrivateKeys": false,
+  "walletExecution": false,
+  "billing": {
+    "enabled": false,
+    "liveBilling": false
+  },
+  "runtime": "node >= 18.17 (built-ins only, zero npm dependencies)",
+  "entrypoints": {
+    "stdio": "bin/stdio.js",
+    "streamableHttp": "src/http_server.js"
+  },
+  "mcp": {
+    "protocolVersions": [
+      "2025-06-18",
+      "2025-03-26",
+      "2024-11-05"
+    ],
+    "transports": [
+      "stdio",
+      "streamable-http (POST /mcp, stateless JSON responses)"
+    ],
+    "tools": [
+      {
+        "name": "check_contract_safety",
+        "readOnly": true,
+        "inputs": {
+          "address": "^0x[a-fA-F0-9]{40}$",
+          "chain": [
+            "shibarium",
+            "base"
+          ],
+          "bypassCache": "boolean"
+        }
+      },
+      {
+        "name": "get_shibarium_heartbeat",
+        "readOnly": true,
+        "inputs": {
+          "bypassCache": "boolean"
+        }
+      },
+      {
+        "name": "get_observatory_usage_stats",
+        "readOnly": true,
+        "inputs": {}
+      }
+    ],
+    "resources": [
+      "observatory://llms.txt",
+      "observatory://popular-tokens"
+    ]
+  },
+  "upstreamContract": {
+    "coupling": "HTTP API only (loosely coupled; upstream can be upgraded independently)",
+    "service": "SHIBARIUM OBSERVATORY",
+    "compatibleUpstreamVersions": [
+      "1.2.x"
+    ],
+    "allowlist": [
+      "https://shibarium-observatory.apps.grok.bot",
+      "https://shibarium-observatory-apps-grok-bxyg57uvn.vercel.app",
+      "http://127.0.0.1:* (local tests only)"
+    ],
+    "endpoints": {
+      "analyze": "GET /v1/ai/analyze?chain=shibarium|base&address=0x<40hex>[&fresh=1]",
+      "heartbeat": "GET /api/heartbeat",
+      "health": "GET /health"
+    },
+    "consumedFields": [
+      "schemaVersion",
+      "target.chainKey",
+      "target.address",
+      "meta.reportHash",
+      "meta.blockNumber",
+      "meta.cacheHit",
+      "verdict.level",
+      "verdict.riskScore",
+      "verdict.reasonsEn/Ja",
+      "bytecode.*",
+      "proxyAndStorage.*",
+      "riskFindings[]",
+      "disclaimer",
+      "shibarium.*",
+      "base.*",
+      "probes[]",
+      "history[]",
+      "threatWatch"
+    ]
+  },
+  "bounds": {
+    "analysisCacheMaxEntries": 233,
+    "analysisCacheTtlMs": 377000,
+    "heartbeatTtlMs": 13000,
+    "latencyRingBuffer": 233,
+    "telemetryMaxContractKeys": 377,
+    "httpBodyMaxBytes": 65536,
+    "rateLimiterMaxIps": 377
+  },
+  "independentUpgrade": {
+    "policy": "This module depends only on the upstream HTTP contract above. It can be upgraded, restarted, or replaced without modifying SHIBARIUM OBSERVATORY, and vice versa as long as the consumed fields remain backward compatible.",
+    "selfTest": "npm test"
+  },
+  "changelog": [
+    {
+      "version": "1.0.3",
+      "date": "2026-12-23",
+      "changes": [
+        "QA remaining Med-1: new recursive redactDeep() strips the configured OBSERVATORY_API_KEY (plus URL-encoded and JSON-escaped variants) from every string and object key of upstream responses. Applied to success payloads before mapping/caching, to 500/401 upstream error text, to 402/429 hints, as a final pass on every tool result and input error in the service, and as defense-in-depth on every JSON-RPC response in the MCP core.",
+        "QA Low-1: success accessHint no longer invents a 'quota is exhausted' guidance when upstream gave none; guidance is omitted.",
+        "QA Low-2: 402/429 error hints omit retryAfterSec when the retry-after header is absent (no more retryAfterSec: 0).",
+        "Billing remains OFF; free-tier defaults, zero npm dependencies and read-only behaviour unchanged."
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-23",
+      "changes": [
+        "QA Med-1: JSON-RPC array batches are rejected with -32600 on all protocol versions, including before initialize (prevents batch amplification of upstream calls).",
+        "QA Med-2: bounded per-IP rate limiter (377 entries) purges expired windows when full and then refuses new IPs with 429; active or blocked entries are never evicted, so flooding cannot reset a blocked IP.",
+        "QA Med-3: README measured-results placeholder replaced with verified benchmark numbers.",
+        "QA Med-4: optional OBSERVATORY_API_KEY (default off) forwarded as x-api-key to the allowlisted upstream only; never logged or echoed. Upstream 402/429 (and billing/upgrade metadata) return a structured hint. Billing remains OFF; free-tier defaults unchanged."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "changes": [
+        "Initial local implementation: 3 read-only tools, 2 resources, stdio + Streamable HTTP, bounded LRU/TTL cache, privacy-safe telemetry"
+      ]
+    }
+  ]
+}
