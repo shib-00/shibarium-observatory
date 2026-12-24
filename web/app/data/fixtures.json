@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-23T07:00:00+09:00",
+  "heartbeat": { "level": "SAFE", "gas": "low", "gasBone": "0.001 BONE", "safety": "good" },
+  "samples": {
+    "green": {
+      "safety": {
+        "level": "SAFE",
+        "summary": { "ja": "既知の正規コントラクトと同じ特徴です", "en": "Matches features of a known legitimate contract" },
+        "reasons": { "ja": ["ソースコードが公開・検証済み", "所有者が権限を放棄済み", "危険な関数は見つかりませんでした"], "en": ["Source code is published and verified", "Owner has renounced privileges", "No dangerous functions found"] }
+      },
+      "simulate": {
+        "status": "success", "riskLevel": "LOW",
+        "decoded": { "ja": ["トークンを 10 個、指定の相手に送ります", "ウォレットの許可を与える操作はありません"], "en": ["Sends 10 tokens to the specified recipient", "No permission is granted from your wallet"] }
+      }
+    },
+    "amber": {
+      "safety": {
+        "level": "CAUTION",
+        "summary": { "ja": "作成から日が浅く、情報が少ないコントラクトです", "en": "Recently created contract with little information" },
+        "reasons": { "ja": ["ソースコードが未検証", "作成から7日未満", "所有者が設定を変更できる可能性あり"], "en": ["Source code is not verified", "Created less than 7 days ago", "Owner may be able to change settings"] }
+      },
+      "simulate": {
+        "status": "reverted", "riskLevel": "MEDIUM",
+        "decoded": { "ja": ["この取引は失敗する見込みです（ガス代だけ消費されます）", "残高不足が原因の可能性があります"], "en": ["This transaction is likely to fail (only gas is consumed)", "Insufficient balance may be the cause"] },
+        "warnings": ["TX_WILL_REVERT"]
+      }
+    },
+    "red": {
+      "safety": {
+        "level": "BLOCK",
+        "summary": { "ja": "資産を抜き取られる危険な特徴があります", "en": "Has features that can drain your assets" },
+        "reasons": { "ja": ["承認すると、すべてのトークンを移動できる設定になります", "過去に被害報告のある手口と一致"], "en": ["Approving lets it move all of your tokens", "Matches a pattern with past loss reports"] }
+      },
+      "simulate": {
+        "status": "success", "riskLevel": "HIGH",
+        "decoded": { "ja": ["このトークンの使用を無制限に許可します", "相手はあなたのトークンをいつでも引き出せるようになります"], "en": ["Grants unlimited permission to spend this token", "The other party could withdraw your tokens at any time"] },
+        "warnings": ["UNLIMITED_APPROVAL"]
+      }
+    },
+    "unknown": {
+      "safety": {
+        "level": "UNKNOWN",
+        "summary": { "ja": "判定に必要な情報が足りません", "en": "Not enough information to judge" },
+        "reasons": { "ja": ["観測データが取得できませんでした"], "en": ["Observation data could not be retrieved"] }
+      }
+    }
+  },
+  "inputRules": {
+    "addressSuffix": { "0": "red", "1": "amber", "2": "unknown" },
+    "urlKeywords": { "claim": "red", "airdrop": "red", "new": "amber" }
+  }
+}

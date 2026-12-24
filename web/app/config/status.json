@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-23T11:00:00+09:00",
+  "global": {
+    "state": "ok",
+    "messageJa": "",
+    "messageEn": ""
+  },
+  "modules": {
+    "mod-signal": {
+      "state": "ok"
+    },
+    "mod-weather": {
+      "state": "ok"
+    },
+    "mod-safety-check": {
+      "state": "ok"
+    },
+    "mod-tx-simulator": {
+      "state": "ok"
+    },
+    "mod-rpc-portfolio": {
+      "state": "ok"
+    },
+    "mod-safe-dapps": {
+      "state": "ok"
+    },
+    "mod-omamori-radar": {
+      "state": "ok"
+    },
+    "mod-ai-haiku": {
+      "state": "ok"
+    },
+    "mod-trade-note": {
+      "state": "ok"
+    }
+  },
+  "dapps": {}
+}

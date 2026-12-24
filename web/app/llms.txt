@@ -1,0 +1,35 @@
+# SHIBARIUM OBSERVATORY
+
+> A free, read-only web app for Shibarium (chain ID 109). It shows network status, checks a pasted address or transaction data for danger signs, and shows balances of public addresses. No wallet connection, no signature, no private key, no transaction sending.
+
+Site: https://shibarium-observatory.pages.dev/
+Source code and releases (including the Shibarium MCP server): https://github.com/shib-00/shibarium-observatory
+API description (OpenAPI 3.1): https://shibarium-observatory.pages.dev/openapi.json
+
+## Read-only API
+
+All endpoints are read-only. They never sign or send transactions, and never ask for a private key, seed phrase or wallet connection.
+Inputs shaped like a private key (0x + 64 hex digits, or 64 hex digits) are rejected with HTTP 400 SECRET_REJECTED.
+Only same-origin browser requests are accepted (a different Origin header gets 403). Rate limit: about 60 requests per minute per client. Request body limit: 16 KiB.
+
+- GET /api/v1/weather : Shibarium network status (latest block, gas price, green / amber / red / gray level). Cached for 15 seconds.
+- POST /api/v1/inspect : body {"input": "<address | URL | calldata | transaction JSON>"}. Returns a safety level and a simulation summary for transaction data.
+- POST /api/v1/portfolio : body {"address": "0x..."}. Returns the BONE balance and balances of known public tokens (WBONE, SHIB, LEASH, TREAT) for a public address.
+- GET /api/v1/scan?address=0x... or POST /api/v1/scan with body {"address": "0x..."} : contract address check. Reads the contract code and on-chain state and returns:
+  - level: green (no notable danger signs), amber (caution signs found), red (danger signs detected), gray (cannot judge)
+  - addressType: contract, eoa (regular wallet, no code) or delegated-eoa
+  - reasons: short explanations in Japanese (ja) and English (en)
+  - Only a 0x + 40 hex address is accepted. Extra query parameters are rejected (400 BAD_QUERY). Results are cached for 15 seconds.
+  - If chain data cannot be read, the result is gray or at least amber, never green.
+
+Levels: green, amber, red, gray. gray means "cannot judge" and never means safe.
+
+## Limits and disclaimer
+
+- Results are automated observations of public on-chain data. They are not a safety guarantee, not an audit, and not investment advice.
+- The address check looks at bytecode, proxy settings and on-chain state. It does not review published source code or holder distribution.
+- A green result means no notable danger signs were found; it does not prove that a contract is safe.
+
+## MCP server
+
+A Shibarium MCP server is published in the same repository: https://github.com/shib-00/shibarium-observatory

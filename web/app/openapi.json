@@ -1,0 +1,1010 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SHIBARIUM OBSERVATORY read-only API",
+    "version": "1.0.0",
+    "description": "Read-only JSON API for Shibarium (chain ID 109). It never signs or sends transactions and never asks for a private key or wallet connection. Inputs shaped like a private key (64 hex digits, with or without 0x) are rejected. Results are automated observations and are not a safety guarantee or investment advice. Source code: https://github.com/shib-00/shibarium-observatory"
+  },
+  "servers": [
+    {
+      "url": "https://shibarium-observatory.pages.dev"
+    }
+  ],
+  "paths": {
+    "/api/v1/weather": {
+      "get": {
+        "operationId": "getWeather",
+        "summary": "Shibarium network status",
+        "description": "Latest block, gas price and a status level. Cached for 15 seconds. If live data is unavailable, a cached result (source=cache, stale=true) or source=unavailable with level=gray is returned.",
+        "responses": {
+          "200": {
+            "description": "Network status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Weather"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ORIGIN: the Origin header differs from this site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED: only GET is accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many requests from this client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspect": {
+      "post": {
+        "operationId": "inspect",
+        "summary": "Check an address, URL or transaction data",
+        "description": "Body must be exactly {\"input\": string} (max 4096 characters). An address returns a safety summary; calldata or transaction JSON returns a simulation summary. URLs return level gray (not supported).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "input"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "string",
+                    "maxLength": 4096,
+                    "examples": [
+                      "0xc76f4c819d820369fb2d7c1531ab3bb18e6fe8d8"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check result (also returned with ok=false and level gray when live data is unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inspect"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST, BAD_JSON, BAD_BODY, FORBIDDEN_KEY, INVALID_INPUT, INVALID_ADDRESS or SECRET_REJECTED (input shaped like a private key).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ORIGIN: the Origin header differs from this site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED: only POST is accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_TOO_LARGE (over 16 KiB) or INPUT_TOO_LARGE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON_ONLY: Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many requests from this client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio": {
+      "post": {
+        "operationId": "portfolio",
+        "summary": "Balances of a public address",
+        "description": "Body must be exactly {\"address\": \"0x\" + 40 hex}. Returns the BONE balance and balances of WBONE, SHIB, LEASH and TREAT.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Balances (ok=false with code BALANCE_UNAVAILABLE when live data is unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portfolio"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST, BAD_JSON, BAD_BODY, FORBIDDEN_KEY, INVALID_INPUT, INVALID_ADDRESS or SECRET_REJECTED (input shaped like a private key).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ORIGIN: the Origin header differs from this site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED: only POST is accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_TOO_LARGE (over 16 KiB) or INPUT_TOO_LARGE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON_ONLY: Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many requests from this client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scan": {
+      "get": {
+        "operationId": "scanGet",
+        "summary": "Contract address check (GET)",
+        "description": "Reads the contract code, proxy settings and on-chain state (read-only) and returns green / amber / red / gray with reasons in Japanese and English. The only accepted query parameter is address; any other or repeated parameter returns 400 BAD_QUERY. Cached for 15 seconds.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "description": "Contract or wallet address: 0x followed by 40 hex digits. 64 hex digits are rejected as SECRET_REJECTED.",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scan result. If chain data cannot be read, ok=false, source=unavailable, level=gray.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ADDRESS, SECRET_REJECTED or BAD_QUERY.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ORIGIN: the Origin header differs from this site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED: only GET and POST are accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many requests from this client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "scanPost",
+        "summary": "Contract address check (POST)",
+        "description": "Same result as GET. Body must be exactly {\"address\": \"0x\" + 40 hex}. Query strings are rejected with 400 BAD_QUERY.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scan result. If chain data cannot be read, ok=false, source=unavailable, level=gray.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST, BAD_JSON, BAD_BODY, FORBIDDEN_KEY, BAD_QUERY, INVALID_ADDRESS or SECRET_REJECTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ORIGIN: the Origin header differs from this site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED: only GET and POST are accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_TOO_LARGE (over 16 KiB) or INPUT_TOO_LARGE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON_ONLY: Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many requests from this client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "ok",
+          "code"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "ok": {
+            "type": "boolean",
+            "const": false
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "BAD_REQUEST",
+              "BAD_JSON",
+              "BAD_BODY",
+              "BAD_QUERY",
+              "FORBIDDEN_KEY",
+              "FORBIDDEN_ORIGIN",
+              "INVALID_INPUT",
+              "INVALID_ADDRESS",
+              "SECRET_REJECTED",
+              "BODY_TOO_LARGE",
+              "INPUT_TOO_LARGE",
+              "JSON_ONLY",
+              "METHOD_NOT_ALLOWED",
+              "RATE_LIMITED",
+              "INTERNAL"
+            ]
+          }
+        }
+      },
+      "AddressBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          }
+        }
+      },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "green",
+          "amber",
+          "red",
+          "gray"
+        ],
+        "description": "green, amber (caution), red (danger), gray (cannot judge; never means safe)."
+      },
+      "Weather": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "cache",
+              "unavailable"
+            ]
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "blockNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "green",
+              "amber",
+              "red",
+              "gray"
+            ],
+            "description": "green, amber (caution), red (danger), gray (cannot judge; never means safe)."
+          },
+          "gas": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "mid",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "gwei": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "transferBone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "observedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Inspect": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "observedAt": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "unavailable"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "address",
+              "url",
+              "calldata",
+              "json"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "green",
+              "amber",
+              "red",
+              "gray"
+            ],
+            "description": "green, amber (caution), red (danger), gray (cannot judge; never means safe)."
+          },
+          "code": {
+            "type": "string"
+          },
+          "safety": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "green",
+                  "amber",
+                  "red",
+                  "gray"
+                ],
+                "description": "green, amber (caution), red (danger), gray (cannot judge; never means safe)."
+              },
+              "key": {
+                "type": "string",
+                "enum": [
+                  "knownThreat",
+                  "eoa",
+                  "knownToken",
+                  "unknownContract",
+                  "partialData",
+                  "unavailable",
+                  "urlUnsupported"
+                ]
+              },
+              "address": {
+                "type": "string"
+              },
+              "codeBytes": {
+                "type": "integer"
+              },
+              "tokenSymbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "blockNumber": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "simulate": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "green",
+                  "amber",
+                  "red",
+                  "gray"
+                ],
+                "description": "green, amber (caution), red (danger), gray (cannot judge; never means safe)."
+              },
+              "key": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "success",
+                  "reverted",
+                  "unknown"
+                ]
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "traceOk": {
+                "type": "boolean"
+              },
+              "needsTarget": {
+                "type": "boolean"
+              }
+            }
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Portfolio": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "observedAt": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "unavailable"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "blockNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "txCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "symbol": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "balance": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "activity": {
+            "type": "null"
+          },
+          "activityAvailable": {
+            "type": "boolean"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Scan": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "kind",
+          "address",
+          "level"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "readOnly": {
+            "type": "boolean",
+            "const": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "scan"
+          },
+          "address": {
+            "type": "string"
+          },
+          "scanVersion": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "string"
+          },
+          "blockNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "unavailable"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "green",
+              "amber",
+              "red",
+              "gray"
+            ],
+            "description": "green, amber (caution), red (danger), gray (cannot judge; never means safe)."
+          },
+          "addressType": {
+            "type": "string",
+            "enum": [
+              "contract",
+              "eoa",
+              "delegated-eoa",
+              "unknown"
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Internal additive risk score (green < 25 <= amber < 75 <= red). null when not applicable."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "ja",
+                "en"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "knownThreat",
+                    "compromisedImpl",
+                    "sweeper",
+                    "sweeperLike",
+                    "drainSelector",
+                    "proxy",
+                    "proxyAdminEoa",
+                    "proxyAdminContract",
+                    "implNoCode",
+                    "implUnknown",
+                    "selfdestruct",
+                    "callcode",
+                    "delegatecall",
+                    "privileged",
+                    "pausable",
+                    "upgradeFns",
+                    "funds",
+                    "acAdminEoa",
+                    "taxNonzero",
+                    "taxSwitch",
+                    "ownerEoa",
+                    "pausedNow",
+                    "eoaOwnerFloor",
+                    "noSignals",
+                    "eoa",
+                    "delegatedEoa",
+                    "knownToken",
+                    "partial",
+                    "unavailable",
+                    "tooLarge"
+                  ]
+                },
+                "ja": {
+                  "type": "string"
+                },
+                "en": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "facts": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "codeBytes": {
+                "type": "integer"
+              },
+              "tokenSymbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "proxy": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "implementation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "logicBytes": {
+                "type": "integer"
+              },
+              "selectorsKnown": {
+                "type": "integer"
+              }
+            }
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "chain": "eip155:109",
+  "chainName": "Shibarium Mainnet",
+  "canonicalSpec": "sorted-keys-compact-json-utf8-sha256",
+  "hashAlgorithm": "SHA-256",
+  "entries": [
+    {
+      "logNumber": 1,
+      "date": "2026-12-24",
+      "blockNumber": 20453554,
+      "gasGwei": "1.500000015",
+      "level": "green",
+      "observedAt": "2026-12-24T02:55:18.147Z",
+      "source": "rpc.shibarium.shib.io",
+      "prevHash": null,
+      "entryHash": "4462d30bc9b30e3c4e28d35eba6240ce743ecfb65012a0f3881063522326e05b"
+    }
+  ]
+}

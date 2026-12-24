@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "dataSource": "live",
+  "timeoutMs": 30000,
+  "statusPollMs": 5000,
+  "endpoints": {
+    "weather": "/api/v1/weather",
+    "inspect": "/api/v1/inspect",
+    "portfolio": "/api/v1/portfolio"
+  },
+  "shareBase": "https://x.com/intent/post",
+  "weatherRefreshMs": 20000
+}

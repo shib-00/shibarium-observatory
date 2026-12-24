@@ -1,0 +1,18 @@
+/* privacy.html / terms.html — dark gray, golden-ratio reading width */
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; font-size: 16px; }
+main { max-width: 618px; margin: 0 auto; padding: 16px; }
+.back { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--btnbd); color: var(--text); text-decoration: none; font-weight: 700; font-size: 14px; }
+.langs { display: flex; margin-top: 8px; }
+.langs a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; margin-right: 8px; border-radius: 12px; border: 1px solid var(--btnbd); color: var(--sub); text-decoration: none; font-weight: 700; }
+.langs a[aria-current=page] { background: var(--langon); color: var(--onlight); }
+h1 { font-size: 24px; line-height: 1.4; margin: 16px 0 8px; }
+h2 { font-size: 18px; line-height: 1.5; margin: 24px 0 8px; }
+p, li { font-size: 16px; line-height: 1.7; color: var(--pilltext); overflow-wrap: anywhere; }
+html[lang=en] p, html[lang=en] li { line-height: 1.6; }
+a.ext { color: var(--green); }
+.meta { font-size: 12px; color: var(--sub); }
+section[hidden] { display: none; }
+.legalnav { display: flex; flex-wrap: wrap; margin-top: 24px; }
+.legalnav a { display: inline-flex; align-items: center; min-height: 48px; margin-right: 16px; color: var(--sub); }
+.draft { border: 1px solid var(--amber); border-radius: 12px; padding: 8px 12px; color: var(--text); }
+.tpl { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; background: var(--card); border: 1px solid var(--cardbd); border-radius: 12px; padding: 12px; color: var(--pilltext); }

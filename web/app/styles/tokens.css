@@ -1,0 +1,126 @@
+/* SHIBARIUM OBSERVATORY — UI v2 Step 1 design tokens (proposal only, not applied to production).
+   Every color, spacing, radius, type size and structural size lives here and nowhere else. */
+:root {
+  /* ---- Color: base / canvas (地) ---- */
+  --color-canvas: #0C111B;
+  /* ---- Color: surfaces (面) ---- */
+  --color-surface: #141C2B;
+  --color-surface-raised: #1B2638;
+  /* ---- Color: borders (枠) ---- */
+  --color-border: #2E3D54;          /* decorative card divider (not a control boundary) */
+  --color-border-control: #7C8CA3;  /* boundary of buttons, chips, inputs: >= 3:1 on every surface */
+  /* ---- Color: text (文字) ---- */
+  --color-text: #F1F5F9;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #9FB0C7;
+  --color-text-on-accent: #0C111B;
+  /* ---- Color: accent (1 color = silver-white 白銀) ---- */
+  --color-accent: #DCE4F0;
+  --color-accent-hover: #EEF3FA;
+  --color-accent-pressed: #C3CEDF;
+  --color-accent-tint: rgba(220, 228, 240, 0.08);
+  --color-accent-tint-strong: rgba(220, 228, 240, 0.16);
+  /* ---- Color: verdict 4 colors — ONLY for verdict results, status signal and the 4-color legend ---- */
+  --verdict-green: #34D399;
+  --verdict-green-bg: #102A24;
+  --verdict-green-border: #2F7D66;
+  --verdict-amber: #FBBF24;
+  --verdict-amber-bg: #2B2410;
+  --verdict-amber-border: #8A6D1F;
+  --verdict-red: #F87171;
+  --verdict-red-bg: #2E1719;
+  --verdict-red-border: #8E3A3F;
+  --verdict-slate: #A8B4C4;
+  --verdict-slate-bg: #1C2433;
+  --verdict-slate-border: #5B6B82;
+
+  /* ---- Spacing: Fibonacci 5 steps ONLY (8 / 13 / 21 / 34 / 55px) ---- */
+  --space-1: 8px;
+  --space-2: 13px;
+  --space-3: 21px;
+  --space-4: 34px;
+  --space-5: 55px;
+
+  /* ---- Radius: 3 steps ONLY (50% only for the circular status dot) ---- */
+  --radius-sm: 8px;
+  --radius-md: 13px;
+  --radius-lg: 21px;
+
+  /* ---- Typography: 3 sizes ONLY ---- */
+  --text-sub: 13px;
+  --text-body: 16px;
+  --text-heading: 26px;
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-bold: 700;
+  --leading-heading: 1.25;
+  --leading-body-ja: 1.65;
+  --leading-body-en: 1.5;
+  --tracking-heading: -0.02em;
+  --tracking-label: 0.08em;
+  --font-sans: "Noto Sans CJK JP", "Noto Sans JP", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Noto Sans Mono CJK JP", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---- Shadow: 0 types (depth comes from surface steps + borders) ---- */
+
+  /* ---- Structural sizes ---- */
+  --topbar-h: 48px;
+  --tap-min: 48px;
+  --border-w: 1px;
+  --border-w-strong: 2px;
+  --focus-w: 2px;
+  --focus-offset: 2px;
+  --content-max: 560px;
+  --dot-size: 10px;
+  --dot-size-lg: 13px;
+  --icon-size: 21px;
+  --lamp-size: 20px;  /* pattern A: concentric inline SVG pilot lamp (even size) */
+  --lamp-core-size: 8px;  /* pattern A: inner core dot / pattern B: dot inside the pill */
+  --lamp-slit-w: 3px;  /* pattern C: vertical slit LED width */
+  --lamp-slit-h: 26px;  /* pattern C: vertical slit LED height */
+  --bar-w: 3px;
+  --border-w-verdict: 3px;  /* left accent bar of the 4 verdict result cards */
+  --press-shift: 1px;
+  --skeleton-h: 13px;
+  --pulse-ms: 1600ms;
+  --skeleton-w-long: 89%;
+  --skeleton-w-short: 55%;
+  --zero: 0;
+
+  /* ---- Shiba Inu HUD (live-status radar emblem; finalized design sample) ---- */
+  --hud-size: 84px;          /* PC */
+  --hud-size-mobile: 78px;   /* <= 1023px */
+  --hud-ring: #3B4A61;       /* thin inner ring */
+  --hud-cross: #7C8CA3;      /* N/E/S/W crosshair hairlines */
+  --hud-tick: #94A3B8;       /* degree ticks */
+  --hud-rec: #F43F5E;        /* small indicator dot (kept as in the source emblem) */
+  --hud-rec-core: #FFE4E6;
+  --hud-drift-green: 8s;     /* outer arc drift period per state */
+  --hud-drift-amber: 6s;
+  --hud-drift-red: 3.6s;
+  --hud-pulse-green: 3.2s;   /* breathing glow + sonar ripple period per state */
+  --hud-pulse-amber: 1.8s;
+  --hud-pulse-red: 0.9s;
+  --hud-rhythm-fix: 4px;     /* PC: restores the left vertical rhythm for the HUD header height */
+
+  /* ---- PC layout (>= 1024px): golden-ratio 2 columns, left 1 : right 1.618 ---- */
+  --pc-max: 1280px;
+  --golden: 1.618;
+  --golden-sum: 2.618;
+}
+
+/* ---- Compatibility aliases for the legacy token names used by legal.css (privacy / terms pages).
+   Values point at the v2 tokens above, so legal pages share the same palette. ---- */
+:root, [data-theme="dark"] {
+  --bg: var(--color-canvas);
+  --card: var(--color-surface);
+  --text: var(--color-text);
+  --sub: var(--color-text-muted);
+  --pilltext: var(--color-text-secondary);
+  --btnbd: var(--color-border-control);
+  --cardbd: var(--color-border);
+  --green: var(--color-text);
+  --amber: var(--color-text-secondary);
+  --langon: var(--color-accent-tint);
+  --onlight: var(--color-text);
+}
