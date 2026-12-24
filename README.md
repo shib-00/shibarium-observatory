@@ -145,6 +145,16 @@ Files: [`benchmark/`](benchmark/) (runner, dataset `cases.v1.json`, recorded off
 
 > These results describe observed behaviour on the listed fixtures at the pinned block. They are not a formal security audit and do not certify absence of risk.
 
+## Proof of Observation — Heartbeat Hash Log (観測記録ハッシュログ)
+
+[`logs/heartbeat.json`](logs/heartbeat.json) records one read-only observation of Shibarium Mainnet per day (JST date, block number, gas price, weather level, UTC time, RPC source). Each entry carries the SHA-256 of the previous entry (`prevHash`), so any later change to a past record is detectable. Anyone can recompute and check the chain; see [`docs/HEARTBEAT_VERIFICATION.md`](docs/HEARTBEAT_VERIFICATION.md).
+
+毎日1件、Shibarium メインネットの読み取り専用の観測値を [`logs/heartbeat.json`](logs/heartbeat.json) に記録します。各記録は直前の記録の SHA-256（`prevHash`）を持つため、過去の記録が後から書き換えられると検出できます。検証手順は [`docs/HEARTBEAT_VERIFICATION.md`](docs/HEARTBEAT_VERIFICATION.md) を参照してください。
+
+```bash
+node scripts/verify_heartbeat.js logs/heartbeat.json
+```
+
 ## License
 
 MIT — see `LICENSE`.
