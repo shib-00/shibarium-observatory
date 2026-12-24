@@ -2,7 +2,7 @@
   "name": "@shib-00/shibarium-observatory-mcp",
   "version": "1.0.6",
   "mcpName": "io.github.shib-00/shibarium-observatory",
-  "description": "SHIBARIUM OBSERVATORY MCP server: read-only, zero-API-key, zero-dependency pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for AI agents on Shibarium & Base.",
+  "description": "SHIBARIUM OBSERVATORY MCP server (Tool 01 of the UNIT-00 Tool Shelf, https://shibarium-observatory.pages.dev/llms.txt): read-only, zero-API-key, zero-dependency pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for AI agents on Shibarium & Base. Not a formal security audit and never a safety guarantee.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -22,7 +22,8 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "llms.txt"
   ],
   "engines": {
     "node": ">=18.17"

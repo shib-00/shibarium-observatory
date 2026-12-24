@@ -10,6 +10,16 @@
 > **Important Disclaimer (Not a Formal Audit / Not a Safety Guarantee):**
 > SHIBARIUM OBSERVATORY is **not** a formal third-party smart-contract security audit, and its outputs are **never** a safety guarantee. Results are automated pre-flight primary triage and read-only simulation based on current chain state and observed flags. Even when no high-risk signals are detected, always verify primary evidence, `reportHash` / `simulationHash`, and contract source before signing or approving any transaction.
 
+## UNIT-00 Tool Shelf (Tool 01)
+
+SHIBARIUM OBSERVATORY is **Tool 01** of the **UNIT-00 Tool Shelf**, a catalog of read-only tools for AI agents hosted at <https://shibarium-observatory.pages.dev>.
+
+- **Shelf entrypoint (for AI agents):** [`/llms.txt`](https://shibarium-observatory.pages.dev/llms.txt) — lists the shelf contract (modular, loosely coupled, strictly read-only, evidence attached to results) and the tool index. The same file is included in this repository as [`llms.txt`](llms.txt).
+- **MCP server of Tool 01:** this package, `@shib-00/shibarium-observatory-mcp` (`npx -y @shib-00/shibarium-observatory-mcp`), with the 6 read-only tools listed below. Tool names and parameters are unchanged in v1.0.6.
+- **Evidence:** offline fixed-fixture benchmark measured on v1.0.4 — BLOCK+CAUTION detection **95.7% (22/23)**, strict BLOCK detection **73.9% (17/23)**, false BLOCK rate on benign cases **0% (0/9)**. Live upstream API triage is unverified (free-tier HTTP 429). Verdicts are automated heuristic signals, not a formal audit and not a safety guarantee.
+- **Proof of Observation log:** [`/logs/heartbeat.json`](https://shibarium-observatory.pages.dev/logs/heartbeat.json) — append-only SHA-256 hash-chained observation log, served non-cached. Offline verification: [`docs/HEARTBEAT_VERIFICATION.md`](docs/HEARTBEAT_VERIFICATION.md).
+- **Publisher:** shib-00 · **Updates:** [@shibite_](https://x.com/shibite_)
+
 ---
 
 ## 30-Second Quickstart (30秒導入)

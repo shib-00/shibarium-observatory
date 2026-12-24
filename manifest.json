@@ -3,8 +3,8 @@
   "name": "shibarium-observatory",
   "display_name": "SHIBARIUM OBSERVATORY MCP Server",
   "version": "1.0.6",
-  "description": "Read-only pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for Shibarium and Base. Not a formal security audit and never a safety guarantee.",
-  "long_description": "SHIBARIUM OBSERVATORY provides Pre-flight Bytecode Triage & Read-Only Simulation for AI agents. It checks contract bytecode before signing or approving, and reports Shibarium network status. It is not a formal security audit and never a guarantee of safety. No wallet, private keys, signing or transactions.",
+  "description": "Tool 01 of the UNIT-00 Tool Shelf: read-only pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for Shibarium and Base. Not a formal security audit and never a safety guarantee.",
+  "long_description": "SHIBARIUM OBSERVATORY is Tool 01 of the UNIT-00 Tool Shelf (https://shibarium-observatory.pages.dev/llms.txt). It provides Pre-flight Bytecode Triage & Read-Only Simulation for AI agents. It checks contract bytecode before signing or approving, and reports Shibarium network status. It is not a formal security audit and never a guarantee of safety. No wallet, private keys, signing or transactions. Proof of Observation log: https://shibarium-observatory.pages.dev/logs/heartbeat.json.",
   "author": {
     "name": "SHIBARIUM OBSERVATORY",
     "url": "https://github.com/shib-00"

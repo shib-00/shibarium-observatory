@@ -167,5 +167,12 @@
         "Initial local implementation: 3 read-only tools, 2 resources, stdio + Streamable HTTP, bounded LRU/TTL cache, privacy-safe telemetry"
       ]
     }
-  ]
+  ],
+  "shelf": {
+    "name": "UNIT-00 Tool Shelf",
+    "tool": "Tool 01: SHIBARIUM OBSERVATORY",
+    "entrypoint": "https://shibarium-observatory.pages.dev/llms.txt",
+    "proofOfObservationLog": "https://shibarium-observatory.pages.dev/logs/heartbeat.json",
+    "contract": "read-only, evidence attached to results, not a formal audit and never a safety guarantee"
+  }
 }

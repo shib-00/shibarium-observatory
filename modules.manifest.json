@@ -203,5 +203,12 @@
     "repository": "https://github.com/shib-00/shibarium-observatory",
     "registryNamespace": "io.github.shib-00",
     "plannedCustomDomain": "shibariumobservatory.com (planned; not live, not referenced by any endpoint)"
+  },
+  "shelf": {
+    "name": "UNIT-00 Tool Shelf",
+    "tool": "Tool 01: SHIBARIUM OBSERVATORY",
+    "entrypoint": "https://shibarium-observatory.pages.dev/llms.txt",
+    "proofOfObservationLog": "https://shibarium-observatory.pages.dev/logs/heartbeat.json",
+    "contract": "read-only, evidence attached to results, not a formal audit and never a safety guarantee"
   }
 }
