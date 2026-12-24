@@ -3,7 +3,7 @@
   "name": "io.github.shib-00/shibarium-observatory",
   "title": "SHIBARIUM OBSERVATORY MCP Server",
   "description": "Read-only bytecode triage & tx/approval simulator for Shibarium and Base (AI agents).",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "repository": {
     "url": "https://github.com/shib-00/shibarium-observatory",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@shib-00/shibarium-observatory-mcp",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -80,7 +80,7 @@
     "io.modelcontextprotocol.registry/publisher-provided": {
       "brand": "SHIBARIUM OBSERVATORY",
       "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation",
-      "module": "shibarium-observatory.mcp-server@1.0.5",
+      "module": "shibarium-observatory.mcp-server@1.0.6",
       "readOnly": true,
       "requiresApiKey": false,
       "liveBilling": false,
@@ -88,7 +88,7 @@
         "stdio",
         "streamable-http (local, POST /mcp on 127.0.0.1:8791)"
       ],
-      "releaseStatus": "v1.0.5-prepared-locally; npm-publish-and-registry-listing-not-yet-executed"
+      "releaseStatus": "v1.0.6-prepared-locally; npm-publish-and-registry-listing-not-yet-executed"
     }
   }
 }

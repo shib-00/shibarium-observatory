@@ -5,7 +5,7 @@
 - **Read-only**: No wallet, no private keys, no signing, no transactions, no API key required.
 - **Zero npm dependencies**: Node.js >= 18.17 built-ins only.
 - **6 tools ON by default**: Contract bytecode triage + pre-signing Tx Simulator + instant offline Approve / Permit / Permit2 / multicall calldata decoder.
-- **Version 1.0.5**: Bundled automated and red-team test suite `npm test`: **139/139 PASS (0 FAIL / 0 SKIP)**. 41-case offline benchmark: scored pass **40/40** (`TK-07` unscored, informational); BLOCK+CAUTION detection **95.7% (22/23)**.
+- **Version 1.0.6** (prepared locally; not yet released): Bundled automated and red-team test suite `npm test`: **148/148 PASS (0 FAIL / 0 SKIP)**. Fixes the five findings of the internal red-team review of v1.0.5 (see `CHANGELOG.md` [1.0.6]). 41-case offline benchmark: scored pass **40/40** (`TK-07` unscored, informational); BLOCK+CAUTION detection **95.7% (22/23)**.
 
 > **Important Disclaimer (Not a Formal Audit / Not a Safety Guarantee):**
 > SHIBARIUM OBSERVATORY is **not** a formal third-party smart-contract security audit, and its outputs are **never** a safety guarantee. Results are automated pre-flight primary triage and read-only simulation based on current chain state and observed flags. Even when no high-risk signals are detected, always verify primary evidence, `reportHash` / `simulationHash`, and contract source before signing or approving any transaction.
@@ -58,7 +58,7 @@ npm test                     # Run full bundled automated & red-team test suite
 
 ## 日本語での概要
 
-**SHIBARIUM OBSERVATORY MCP Server (v1.0.5)** は、AIエージェントが取引や承認を行う「前」に、コントラクトのバイトコード一次診断と、署名前の取引シミュレーション・承認（Approve / Permit / Permit2 / multicall）解読を行う読み取り専用ツールです。
+**SHIBARIUM OBSERVATORY MCP Server (v1.0.6)** は、AIエージェントが取引や承認を行う「前」に、コントラクトのバイトコード一次診断と、署名前の取引シミュレーション・承認（Approve / Permit / Permit2 / multicall）解読を行う読み取り専用ツールです。
 
 - 財布・秘密鍵・署名・送金には一切触れません（完全読み取り専用・外部npm依存ゼロ）。
 - **正式な外部セキュリティ監査ではなく、安全を保証するものでもありません。** 危険サインが見つからなかった場合でも、一次根拠とハッシュ（`reportHash` / `simulationHash`）を必ず確認してください。
@@ -93,6 +93,7 @@ We distinguish clearly between **who** verified, **what** was checked, and **how
 | **v1.0.3** (`mcp-server@1.0.3`, `tx-simulator@1.0.2`, `chain-data@1.0.3`, `release-kit@1.0.3`) | Internal independent QA review team (project's own review team; **not** an external audit firm) | 3-persona local adversarial security delta re-audit (malicious contract, AI/API attacker, release artifact attacker), opsec, zero-dep, SHA-256 | **PASS (High 0 / Med 0)** — 2026-12-23 |
 | **v1.0.4** (`mcp-server@1.0.4`, `tx-simulator@1.0.3`, `release-kit@1.0.4`) | Local automated unit/integration/red-team test suites & 41-case 5-category benchmark | Default-ON Tx Simulator, Approve/Permit/Permit2/multicall decoding, normal exact/revoke=0 non-BLOCK tests, fail-closed `CAUTION`, 6 red-team hardening fixes (verdict integrity, EN+JP prompt-injection & URL allowlist, 45s/0s proxy cache TTL + monotonic seq, `bypassCache` throttle + HTTP concurrency cap, stats/health minimization, loopback API-key strip + safe `.jsonl` telemetry path), EIP-55 checksum & zero/burn guard, bundled `npm test` | **Local Automated PASS (0 FAIL) & Benchmark 40/40 scored PASS (0 misses)** — 2026-12-23. Internal 3-persona red-team delta audit completed (High 0 / Med 0); third-party evidence review: conditional pass. Not an external audit. |
 | **v1.0.5** (`mcp-server@1.0.5`, `tx-simulator@1.0.3`) | Local automated bundled `npm test` & 41-case offline benchmark (re-run on v1.0.5) | Packaging/metadata release for npm + Official MCP Registry readiness: `mcpName`, `publishConfig.access = "public"`, `server.json` npm package entry, version strings aligned to 1.0.5 (runtime behaviour of v1.0.4 decision logic unchanged); local `npm test` and offline benchmark re-run. No separate internal QA delta review of v1.0.5 recorded yet. | Local re-run results recorded in `CHANGELOG.md` [1.0.5] — 2026-12-23. Not an external audit. |
+| **v1.0.6** (`mcp-server@1.0.6`, `tx-simulator@1.0.3`) | Local automated bundled `npm test`, heartbeat hash-log verification & 41-case offline benchmark (re-run on v1.0.6) | Five fixes for the internal red-team review of v1.0.5 (Med-1 action normalization + Japanese directives, Med-2 paraphrased injection sanitization, Low-1 bare 32-byte `data` rejection, Low-2 no URI reflection, Low-3 clean configuration-error exit); version strings aligned to 1.0.6; prepared locally, not yet released. | Local re-run results recorded in `CHANGELOG.md` [1.0.6] — 2026-12-24. Not an external audit. |
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "@shib-00/shibarium-observatory-mcp",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "mcpName": "io.github.shib-00/shibarium-observatory",
   "description": "SHIBARIUM OBSERVATORY MCP server: read-only, zero-API-key, zero-dependency pre-flight bytecode triage and transaction/approval simulator (ERC-20 approve, Permit, Permit2, multicall) for AI agents on Shibarium & Base.",
   "license": "MIT",

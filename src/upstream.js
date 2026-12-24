@@ -250,8 +250,8 @@ class UpstreamClient {
           redirect: 'manual',
           signal: ctrl.signal,
           headers: this.apiKey
-            ? { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.5 (read-only)', 'x-api-key': this.apiKey }
-            : { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.5 (read-only)' },
+            ? { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.6 (read-only)', 'x-api-key': this.apiKey }
+            : { accept: 'application/json', 'user-agent': 'shibarium-observatory-mcp/1.0.6 (read-only)' },
         });
       } catch (err) {
         if (ctrl.signal.aborted || (err && (err.name === 'AbortError' || err.name === 'TimeoutError'))) {
