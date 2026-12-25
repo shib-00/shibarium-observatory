@@ -1,5 +1,5 @@
 /* SHIBARIUM OBSERVATORY — service worker: app shell cache, network-first for config (kill switch must stay fresh). */
-var VERSION = 'so-shell-v0.2.8';
+var VERSION = 'so-shell-v0.2.9';
 var SHELL = [
   './', './index.html', './manifest.webmanifest',
   './styles/tokens.css', './styles/app.css',
@@ -23,6 +23,21 @@ function isLogsPath(url) {
   if (bad && (/logs/i.test(raw) || /%6c/i.test(raw))) return true;
   return false;
 }
+/* /llms.txt (UNIT-00 Tool Shelf entrypoint for AI agents): always from the network, never cached,
+   so agents always read the current shelf index after an update. Percent-encoded and duplicate-slash
+   aliases are treated the same way; malformed percent-encoding fails closed when the raw path mentions "llms". */
+function isLlmsPath(url) {
+  var raw = url.pathname;
+  var decoded = raw;
+  var bad = false;
+  try { decoded = decodeURIComponent(raw); } catch (e) { bad = true; }
+  try { decoded = decodeURIComponent(decoded); } catch (e) { bad = true; }
+  var norm = function (s) { return s.replace(/\/+/g, '/').toLowerCase(); };
+  if (/(^|\/)llms\.txt$/.test(norm(raw)) || /(^|\/)llms\.txt$/.test(norm(decoded))) return true;
+  if (bad && /llms/i.test(raw)) return true;
+  return false;
+}
+function isNoStorePath(url) { return isLogsPath(url) || isLlmsPath(url); }
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });
@@ -32,7 +47,7 @@ self.addEventListener('activate', function (e) {
   }).then(function () {
     return caches.open(VERSION).then(function (c) {
       return c.keys().then(function (reqs) {
-        return Promise.all(reqs.filter(function (r) { return isLogsPath(new URL(r.url)); }).map(function (r) { return c.delete(r); }));
+        return Promise.all(reqs.filter(function (r) { return isNoStorePath(new URL(r.url)); }).map(function (r) { return c.delete(r); }));
       });
     });
   }).then(function () { return self.clients.claim(); }));
@@ -45,6 +60,11 @@ self.addEventListener('fetch', function (e) {
   // public observation logs (/logs/*, e.g. /logs/heartbeat.json): always from the network, never cached,
   // so returning visitors (service worker installed) always read the latest heartbeat entry.
   if (isLogsPath(url)) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).catch(function () { return new Response('', { status: 504 }); }));
+    return;
+  }
+  // /llms.txt: same network-only, never-cached handling as /logs/* (separate branch keeps the /logs/* branch unchanged).
+  if (isLlmsPath(url)) {
     e.respondWith(fetch(req, { cache: 'no-store' }).catch(function () { return new Response('', { status: 504 }); }));
     return;
   }
