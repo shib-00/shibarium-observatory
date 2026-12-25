@@ -32,7 +32,7 @@ Updates: @shibite_ on X (https://x.com/shibite_)
 
 - Package: @shib-00/shibarium-observatory-mcp (Node.js >= 18.17, stdio MCP server, zero npm dependencies).
 - Command: npx -y @shib-00/shibarium-observatory-mcp
-- Version note: npm "latest" is 1.0.5 at the time of writing. Version 1.0.6 is prepared locally and is not published on npm yet. Until it is published, run 1.0.6 from a local clone: node bin/stdio.js
+- Version note: version 1.0.6 is the release version of @shib-00/shibarium-observatory-mcp on npm (npx -y @shib-00/shibarium-observatory-mcp). From a local clone: node bin/stdio.js
 - Local Streamable HTTP (optional): node src/http_server.js serves POST /mcp on http://127.0.0.1:8791/mcp
 - MCP resources: observatory://llms.txt (guide for this MCP server), observatory://popular-tokens
 
