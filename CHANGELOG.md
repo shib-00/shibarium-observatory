@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Positioning: **Pre-flight Bytecode Triage & Read-Only Simulation (取引・承認前の高速一次診断)**. Not a formal security audit and never a safety guarantee.
 
+## [1.0.6] - 2026-12-25
+
+Hardening release: fixes the five findings of the internal red-team review of v1.0.5 (Med 2 / Low 3). Read-only behaviour and the 6 tools are unchanged. Also includes the Proof of Observation heartbeat hash log (`logs/heartbeat.json`, `scripts/verify_heartbeat.js`, `docs/HEARTBEAT_VERIFICATION.md`) added on `main` after v1.0.5. Not a formal third-party security audit and never a safety guarantee.
+
+### Fixed
+- Med-1: upstream `recommendedAction` directives are normalized (hyphen / dash / whitespace / punctuation separators folded to `_`) and Japanese directives are recognized, so BLOCK/CAUTION directives are not missed.
+- Med-2: English and Japanese paraphrased prompt-injection phrases in upstream text are sanitized.
+- Low-1: Tx Simulator `data` input that is a bare 32-byte value is rejected as a possible secret (private key), without echoing the value.
+- Low-2: `resources/read` for an unknown URI returns `Resource not found` without reflecting the caller-supplied URI.
+- Low-3: invalid `TXSIM_RPC_URLS` (and other startup configuration errors) exit with code 2 and one clean stderr line, without a stack trace or local filesystem paths (stdio and local HTTP).
+
+### Changed
+- Version strings aligned to 1.0.6: `package.json`, `manifest.json`, `module.json`, `modules.manifest.json`, `server.json`, `src/config.js` (`MODULE_VERSION`, reported in `serverInfo`), upstream `user-agent`, the stdio startup log, and test metadata. Bundled `tx-simulator` stays at 1.0.3.
+- `server.json` and `README.md`: updated `.mcpb` package entries and SHA-256 to the `v1.0.6` release asset `shibarium-observatory-mcp-server-1.0.6.mcpb`; `SECURITY.md` supported versions updated to `1.0.6`.
+- The v1.0.4 offline fixed-fixture benchmark facts (41 cases; BLOCK+CAUTION 95.7% (22/23); strict BLOCK 73.9% (17/23); false BLOCK 0% (0/9)) are unchanged and remain attributed to v1.0.4.
+- Positioned as **Tool 01 of the UNIT-00 Tool Shelf** (shelf entrypoint for AI agents: https://shibarium-observatory.pages.dev/llms.txt; Proof of Observation log: https://shibarium-observatory.pages.dev/logs/heartbeat.json). Added a root `llms.txt` identical to the web app `llms.txt` and included it in the npm package `files`; added a UNIT-00 Tool Shelf section to `README.md`; shelf fields added to `package.json`, `server.json`, `manifest.json`, `module.json` and `modules.manifest.json` descriptions/metadata. The MCP resource `observatory://llms.txt` now names the shelf, links the shelf entrypoint and the Proof of Observation log, and repeats the v1.0.4 offline benchmark figures with denominators. Tool names, input schemas, protocol behaviour and read-only behaviour are unchanged.
+
 ## [1.0.5] - 2026-12-23
 
 Packaging / metadata release for npm and Official MCP Registry readiness. No change to the v1.0.4 decision logic, tools, or read-only behaviour. Bundled `npm test` re-run on v1.0.5: 139/139 PASS (0 FAIL / 0 SKIP). 41-case offline fixed-fixture benchmark (pinned block #20442491) re-run: scored pass 40/40 (`TK-07` unscored, informational); BLOCK+CAUTION detection 95.7% (22/23); strict BLOCK detection 73.9% (17/23); false BLOCK rate on benign 0% (0/9); `RESULT_SHA256` unchanged `86e888325622c9f369035456d4ae4f22e1980cb37a437ac509eb62caeac03cb0`. Live upstream API triage unverified (free-tier HTTP 429). Not a formal third-party security audit and never a safety guarantee.

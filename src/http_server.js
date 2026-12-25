@@ -239,8 +239,21 @@ function readBody(req, maxBytes) {
   });
 }
 
+/** Config error text only: first line, filesystem paths and stack frames removed. */
+function safeConfigMessage(err) {
+  const m = err && typeof err.message === 'string' ? err.message : 'invalid configuration';
+  return m.split(/\r?\n/)[0].replace(/(?:[A-Za-z]:)?(?:\\|\/)[^\s'"]+/g, '[path]').slice(0, 240) || 'invalid configuration';
+}
+
 if (require.main === module) {
-  const app = createMcpHttpServer();
+  let app;
+  try {
+    app = createMcpHttpServer();
+  } catch (err) {
+    // v1.0.6 (red-team v1.0.5 Low-3): config errors (incl. TXSIM_RPC_URLS) -> one clean line, no stack / local paths.
+    process.stderr.write('[observatory-mcp] configuration error: ' + safeConfigMessage(err) + '\n');
+    process.exit(2);
+  }
   app.listen().then((addr) => {
     app.cfg.log('HTTP MCP server listening on http://' + addr.address + ':' + addr.port + '/mcp (upstream ' + app.cfg.upstreamBase + ')');
     if (app.cfg.prewarm) app.service.warmPopularTokens().then((s) => app.cfg.log('prewarm: ' + JSON.stringify(s.results))).catch(() => {});

@@ -39,8 +39,8 @@ Telemetry stores no IP addresses, user agents or identifiers. Telemetry persiste
 
 | Version | Supported |
 |---|---|
-| 1.0.3 | yes |
-| < 1.0.3 | no (upgrade to 1.0.3) |
+| 1.0.6 | yes |
+| < 1.0.6 | no (upgrade to 1.0.6) |
 
 ## Responsible disclosure
 

@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.shib-00/shibarium-observatory",
   "title": "SHIBARIUM OBSERVATORY MCP Server",
-  "description": "Read-only bytecode triage & tx/approval simulator for Shibarium and Base (AI agents).",
-  "version": "1.0.5",
+  "description": "UNIT-00 Tool Shelf Tool 01: read-only bytecode triage & tx/approval simulator (Shibarium, Base).",
+  "version": "1.0.6",
   "repository": {
     "url": "https://github.com/shib-00/shibarium-observatory",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@shib-00/shibarium-observatory-mcp",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -34,8 +34,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.5/shibarium-observatory-mcp-server-1.0.5.mcpb",
-      "fileSha256": "ff79931861c1018b876ba349e128e6e271caca1240ca38d2989fa579702388c6",
+      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.6/shibarium-observatory-mcp-server-1.0.6.mcpb",
+      "fileSha256": "aa808e6123b8aef4d274761fde41437bad980d8d4a334cf910cde9d1d13120be",
       "transport": {
         "type": "stdio"
       },
@@ -55,8 +55,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.5/shibarium-observatory-mcp-server-1.0.5.mcpb",
-      "fileSha256": "ff79931861c1018b876ba349e128e6e271caca1240ca38d2989fa579702388c6",
+      "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.6/shibarium-observatory-mcp-server-1.0.6.mcpb",
+      "fileSha256": "aa808e6123b8aef4d274761fde41437bad980d8d4a334cf910cde9d1d13120be",
       "transport": {
         "type": "streamable-http",
         "url": "http://127.0.0.1:8791/mcp"
@@ -80,7 +80,7 @@
     "io.modelcontextprotocol.registry/publisher-provided": {
       "brand": "SHIBARIUM OBSERVATORY",
       "positioning": "Pre-flight Bytecode Triage & Read-Only Simulation",
-      "module": "shibarium-observatory.mcp-server@1.0.5",
+      "module": "shibarium-observatory.mcp-server@1.0.6",
       "readOnly": true,
       "requiresApiKey": false,
       "liveBilling": false,
@@ -88,7 +88,11 @@
         "stdio",
         "streamable-http (local, POST /mcp on 127.0.0.1:8791)"
       ],
-      "releaseStatus": "v1.0.5-prepared-locally; npm-publish-and-registry-listing-not-yet-executed"
+      "releaseStatus": "v1.0.6",
+      "shelf": "UNIT-00 Tool Shelf",
+      "shelfTool": "Tool 01: SHIBARIUM OBSERVATORY",
+      "shelfEntrypoint": "https://shibarium-observatory.pages.dev/llms.txt",
+      "proofOfObservationLog": "https://shibarium-observatory.pages.dev/logs/heartbeat.json"
     }
   }
 }

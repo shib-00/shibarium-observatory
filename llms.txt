@@ -1,0 +1,110 @@
+# UNIT-00 Tool Shelf
+
+> The UNIT-00 Tool Shelf is a catalog of read-only tools for AI agents, hosted at https://shibarium-observatory.pages.dev. It currently lists one tool: Tool 01, SHIBARIUM OBSERVATORY. Every tool on this shelf follows the same contract: read-only, evidence attached to every result, and no safety guarantee.
+
+Shelf host: https://shibarium-observatory.pages.dev/
+Shelf entrypoint (this file): https://shibarium-observatory.pages.dev/llms.txt
+Publisher: shib-00
+Source code and releases (including the SHIBARIUM OBSERVATORY MCP server): https://github.com/shib-00/shibarium-observatory
+Updates: @shibite_ on X (https://x.com/shibite_)
+
+## Shelf architecture
+
+- Modular and loosely coupled: each tool is a standalone unit with its own interface, version and tests. Adding or updating one tool does not require changing another.
+- Strictly read-only: tools on this shelf only read public data. They never connect a wallet, never ask for a private key or seed phrase, never sign, and never send transactions.
+- Sequential index: tools are numbered in the order they are added (Tool 01, Tool 02, ...). A new tool is added only after it exists and passes its own tests, under the same read-only and evidence contract.
+- Evidence contract: results are automated heuristic signals. Each result should be traceable to primary evidence (for example a SHA-256 report hash) and to a recorded measurement with its denominator.
+
+## Tool index
+
+- Tool 01: SHIBARIUM OBSERVATORY - read-only pre-flight bytecode and contract triage for AI agents on Shibarium (chain ID 109) and Base (chain ID 8453).
+
+## Tool 01: SHIBARIUM OBSERVATORY
+
+### Purpose and scope
+
+- Read-only, zero-API-key, zero-dependency pre-flight bytecode and contract triage, plus read-only transaction and approval simulation, for AI agents.
+- Chains: Shibarium (chain ID 109) and Base (chain ID 8453) for contract triage; transaction simulation and decoding tools target Shibarium (chain ID 109).
+- Non-custodial: no wallet connection, no private keys, no signing, no transfers.
+- Verdicts are automated heuristic signals. They are not a formal audit and not a safety guarantee.
+
+### MCP invocation
+
+- Package: @shib-00/shibarium-observatory-mcp (Node.js >= 18.17, stdio MCP server, zero npm dependencies).
+- Command: npx -y @shib-00/shibarium-observatory-mcp
+- Version note: version 1.0.6 is the release version of @shib-00/shibarium-observatory-mcp on npm (npx -y @shib-00/shibarium-observatory-mcp). From a local clone: node bin/stdio.js
+- Local Streamable HTTP (optional): node src/http_server.js serves POST /mcp on http://127.0.0.1:8791/mcp
+- MCP resources: observatory://llms.txt (guide for this MCP server), observatory://popular-tokens
+
+MCP tools (6, all read-only, enabled by default):
+
+- check_contract_safety { address: 0x + 40 hex (required), chain?: "shibarium" | "base" (default "shibarium"), bypassCache?: boolean }
+  -> pre-flight bytecode and EIP-1967 proxy triage; verdict SAFE (no high-risk signals detected) / CAUTION / BLOCK, riskScore, evidence, SHA-256 reportHash, disclaimer.
+- simulate_shibarium_transaction { to (required), data?, from?, value?, gas?, blockTag? }
+  -> read-only pre-signing simulation on Shibarium; decoded function, approval / Permit / Permit2 / multicall analysis, expected balance deltas; verdict BLOCK / CAUTION / NO_HIGH_RISK_SIGNALS (fail-closed CAUTION when inconclusive), simulationHash, disclaimer.
+- decode_shibarium_calldata { to (required), data?, from?, value? }
+  -> instant offline (zero-RPC) calldata and approval decoder; fail-closed CAUTION on unknown or truncated selectors; verdict, verdictReasons, disclaimer.
+- decode_shibarium_transaction { txHash: 0x + 64 hex (required) }
+  -> read-only decoding of a mined Shibarium transaction by hash; status, decoded call, transfers, approvals, verdict, disclaimer.
+- get_shibarium_heartbeat { bypassCache?: boolean }
+  -> read-only direct-RPC Shibarium network status: block number, block age, cadence, RPC latency, explorer liveness, dataQuality.
+- get_observatory_usage_stats { }
+  -> privacy-safe aggregate counters of this MCP server (no IP addresses, no user identifiers).
+
+Never pass a private key, seed phrase or password as tool input. Inputs shaped like a secret are rejected.
+
+### Evidence (measured results)
+
+Offline fixed-fixture benchmark, measured on v1.0.4, 41 cases at pinned Shibarium block #20442491:
+
+- BLOCK+CAUTION detection on dangerous cases: 95.7% (22/23)
+- Strict BLOCK detection on dangerous cases: 73.9% (17/23)
+- False BLOCK rate on benign cases: 0% (0/9)
+- Scored benchmark pass: 40/40 (TK-07 unscored, informational; a pass against the scoring criteria, not a detection rate)
+
+Limits of this evidence:
+
+- The benchmark replays fixed fixtures and measures local decision logic only.
+- Live upstream API triage is unverified, because live upstream calls were rate-limited by the free tier (HTTP 429).
+- Verdicts are automated heuristic signals, not a formal audit and not a safety guarantee.
+- Reproduce offline from the repository: cd benchmark && node run_benchmark.mjs --mode=offline --sut=.. --no-write (expected RESULT_SHA256 86e888325622c9f369035456d4ae4f22e1980cb37a437ac509eb62caeac03cb0).
+
+### Log (Proof of Observation)
+
+- Public log: https://shibarium-observatory.pages.dev/logs/heartbeat.json
+- An append-only SHA-256 hash-chained observation log of Shibarium Mainnet (one read-only observation per day). Each entry stores the SHA-256 of the previous entry (prevHash), so a later change to a past entry is detectable.
+- Served non-cached (Cache-Control: no-store; the service worker always fetches /logs/* from the network).
+- Offline verification: logs/heartbeat.json, scripts/verify_heartbeat.js and docs/HEARTBEAT_VERIFICATION.md in https://github.com/shib-00/shibarium-observatory (run: node scripts/verify_heartbeat.js logs/heartbeat.json).
+- The log records observations; it is not a safety guarantee.
+
+### Machine-readable endpoints
+
+- https://shibarium-observatory.pages.dev/llms.txt : this shelf description (text/plain).
+- https://shibarium-observatory.pages.dev/openapi.json : OpenAPI 3.1 description of the read-only web API.
+- https://shibarium-observatory.pages.dev/logs/heartbeat.json : Proof of Observation log (application/json, non-cached).
+- https://shibarium-observatory.pages.dev/preflight.html : Observatory Pre-flight Report draft page (redirects with HTTP 308 to /preflight). Draft only; it is not accepting requests.
+
+### Read-only web API (same host)
+
+All endpoints are read-only. They never sign or send transactions, and never ask for a private key, seed phrase or wallet connection.
+Inputs shaped like a private key (0x + 64 hex digits, or 64 hex digits) are rejected with HTTP 400 SECRET_REJECTED.
+Only same-origin browser requests are accepted (a different Origin header gets 403). Rate limit: about 60 requests per minute per client. Request body limit: 16 KiB.
+
+- GET /api/v1/weather : Shibarium network status (latest block, gas price, green / amber / red / gray level). Cached for 15 seconds.
+- POST /api/v1/inspect : body {"input": "<address | URL | calldata | transaction JSON>"}. Returns a safety level and a simulation summary for transaction data.
+- POST /api/v1/portfolio : body {"address": "0x..."}. Returns the BONE balance and balances of known public tokens (WBONE, SHIB, LEASH, TREAT) for a public address.
+- GET /api/v1/scan?address=0x... or POST /api/v1/scan with body {"address": "0x..."} : contract address check. Reads the contract code and on-chain state and returns:
+  - level: green (no notable danger signs), amber (caution signs found), red (danger signs detected), gray (cannot judge)
+  - addressType: contract, eoa (regular wallet, no code) or delegated-eoa
+  - reasons: short explanations in Japanese (ja) and English (en)
+  - Only a 0x + 40 hex address is accepted. Extra query parameters are rejected (400 BAD_QUERY). Results are cached for 15 seconds.
+  - If chain data cannot be read, the result is gray or at least amber, never green.
+
+Levels: green, amber, red, gray. gray means "cannot judge" and never means safe.
+
+## Hard boundaries
+
+- Read-only: no wallet connection, no private keys, no signing, no transfers.
+- No investment advice and no price predictions.
+- No safety guarantee: a SAFE, NO_HIGH_RISK_SIGNALS or green result means no notable danger signs were found; it does not prove that a contract is safe.
+- Not a formal audit: results are automated observations of public on-chain data and bytecode. The checks do not review published source code or holder distribution.

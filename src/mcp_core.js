@@ -141,7 +141,8 @@ class McpCore {
   _resourcesRead(id, params) {
     if (typeof params.uri !== 'string' || !params.uri) return rpcError(id, -32602, 'Invalid params: uri is required');
     const r = this.service.readResource(params.uri);
-    if (!r) return rpcError(id, -32002, 'Resource not found', { uri: params.uri.slice(0, 128) });
+    // v1.0.6 (red-team v1.0.5 Low-2): never reflect the caller-supplied URI (it may carry pasted secrets).
+    if (!r) return rpcError(id, -32002, 'Resource not found');
     return rpcResult(id, { contents: [r] });
   }
 }

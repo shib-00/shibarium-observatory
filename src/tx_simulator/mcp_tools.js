@@ -25,7 +25,7 @@ const MCP_TOOLS = Object.freeze([
       properties: Object.freeze({
         from: Object.freeze({ type: 'string', pattern: ADDRESS_PATTERN, description: 'Sender address (optional).' }),
         to: Object.freeze({ type: 'string', pattern: ADDRESS_PATTERN, description: 'Target contract or recipient address (required).' }),
-        data: Object.freeze({ type: 'string', pattern: CALLDATA_PATTERN, description: 'Calldata hex (optional, max 32768 bytes).' }),
+        data: Object.freeze({ type: 'string', pattern: CALLDATA_PATTERN, description: 'Calldata hex (optional, max 32768 bytes). Never paste a private key, seed phrase or password here; a bare 32-byte value is rejected.' }),
         value: Object.freeze({ type: 'string', description: 'Native BONE value in wei, decimal or 0x-hex (optional, default 0).' }),
         gas: Object.freeze({ type: 'string', description: 'Gas limit, decimal or 0x-hex (optional).' }),
         blockTag: Object.freeze({ type: 'string', description: '"latest" (default) or a 0x-hex block number.' }),
@@ -44,7 +44,7 @@ const MCP_TOOLS = Object.freeze([
       properties: Object.freeze({
         from: Object.freeze({ type: 'string', pattern: ADDRESS_PATTERN, description: 'Sender address (optional).' }),
         to: Object.freeze({ type: 'string', pattern: ADDRESS_PATTERN, description: 'Target contract or recipient address (required).' }),
-        data: Object.freeze({ type: 'string', pattern: CALLDATA_PATTERN, description: 'Calldata hex (optional, max 32768 bytes).' }),
+        data: Object.freeze({ type: 'string', pattern: CALLDATA_PATTERN, description: 'Calldata hex (optional, max 32768 bytes). Never paste a private key, seed phrase or password here; a bare 32-byte value is rejected.' }),
         value: Object.freeze({ type: 'string', description: 'Native BONE value in wei, decimal or 0x-hex (optional, default 0).' }),
       }),
       required: Object.freeze(['to']),
