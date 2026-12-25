@@ -35,7 +35,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.6/shibarium-observatory-mcp-server-1.0.6.mcpb",
-      "fileSha256": "2bedc7c6848c9796d357c729d12a8957aa201371c24638b16354a2aa2790b1b1",
+      "fileSha256": "aa808e6123b8aef4d274761fde41437bad980d8d4a334cf910cde9d1d13120be",
       "transport": {
         "type": "stdio"
       },
@@ -56,7 +56,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/shib-00/shibarium-observatory/releases/download/v1.0.6/shibarium-observatory-mcp-server-1.0.6.mcpb",
-      "fileSha256": "2bedc7c6848c9796d357c729d12a8957aa201371c24638b16354a2aa2790b1b1",
+      "fileSha256": "aa808e6123b8aef4d274761fde41437bad980d8d4a334cf910cde9d1d13120be",
       "transport": {
         "type": "streamable-http",
         "url": "http://127.0.0.1:8791/mcp"
@@ -88,7 +88,7 @@
         "stdio",
         "streamable-http (local, POST /mcp on 127.0.0.1:8791)"
       ],
-      "releaseStatus": "v1.0.6-prepared-locally; npm-publish-and-registry-listing-not-yet-executed",
+      "releaseStatus": "v1.0.6",
       "shelf": "UNIT-00 Tool Shelf",
       "shelfTool": "Tool 01: SHIBARIUM OBSERVATORY",
       "shelfEntrypoint": "https://shibarium-observatory.pages.dev/llms.txt",
